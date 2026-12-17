@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "hexgl",
+      "title": "HexGL",
+      "category": "Yarış",
+      "tags": [
+        "3D",
+        "Yarış",
+        "Büyük"
+      ],
+      "icon": "🏎️",
+      "tagline": "Neon pistte hipersürat yarışı",
+      "description": "Three.js tabanlı futuristik anti-gravite yarış oyunu. Beş turda rakipleri geç, boost'lara bas, rekor kır.",
+      "controls": "WASD / Ok tuşları: sürüş · Boşluk: boost · Fare: kamera",
+      "source": "Thibaut Despoulain (BKcore)",
+      "license": "MIT",
+      "licenseFile": "games/hexgl/LICENSE",
+      "entry": "games/hexgl/index.html",
+      "cover": "covers/hexgl.svg",
+      "big": true,
+      "size": 14909215,
+      "duration": "5-15 dk"
+    },
+    {
+      "id": "q1k3",
+      "title": "Q1K3",
+      "category": "FPS",
+      "tags": [
+        "3D",
+        "FPS",
+        "Büyük"
+      ],
+      "icon": "🔫",
+      "tagline": "js13k şaheseri retro FPS",
+      "description": "İki bölüm, beş düşman türü, üç silah ve dinamik ışıklandırma. Tarayıcıda çalışan kompakt bir 3D birinci şahıs nişancı.",
+      "controls": "WASD: hareket · Sol tık: ateş · Sağ tık / Boşluk: zıpla · Q/E: silah değiştir",
+      "source": "Dominic Szablewski (PhobosLab)",
+      "license": "MIT",
+      "licenseFile": "games/q1k3/LICENSE.md",
+      "entry": "games/q1k3/index.html",
+      "cover": "covers/q1k3.svg",
+      "big": true,
+      "size": 478172,
+      "duration": "15-30 dk"
+    },
+    {
+      "id": "freedoom1",
+      "title": "Freedoom: Phase 1",
+      "category": "FPS",
+      "tags": [
+        "FPS",
+        "Klasik",
+        "Büyük"
+      ],
+      "icon": "👹",
+      "tagline": "Özgür Doom — 1. bölüm",
+      "description": "PrBoom motorunun WebAssembly derlemesi ve tamamen özgür Freedoom içeriğiyle dokuz seviyelik klasik FPS kampanyası.",
+      "controls": "Ok tuşları / WASD: hareket · Ctrl: ateş · Boşluk: kullan · Shift: koş",
+      "source": "WebPrBoom + Freedoom Topluluğu",
+      "license": "GPL-2.0 + BSD",
+      "licenseFile": "games/freedoom1/LICENSE-GPL-2.0.txt",
+      "entry": "games/freedoom1/index.html",
+      "cover": "covers/freedoom1.svg",
+      "big": true,
+      "size": 74294366,
+      "duration": "2-4 saat"
+    },
+    {
+      "id": "freedoom2",
+      "title": "Freedoom: Phase 2",
+      "category": "FPS",
+      "tags": [
+        "FPS",
+        "Klasik",
+        "Büyük"
+      ],
+      "icon": "💀",
+      "tagline": "Özgür Doom — 2. bölüm",
+      "description": "Daha geniş silah yelpazesi ve otuz iki seviyelik uzun kampanya. Freedoom Phase 2, WebPrBoom WASM ile tarayıcıda.",
+      "controls": "Ok tuşları / WASD: hareket · Ctrl: ateş · Boşluk: kullan · Shift: koş",
+      "source": "WebPrBoom + Freedoom Topluluğu",
+      "license": "GPL-2.0 + BSD",
+      "licenseFile": "games/freedoom2/LICENSE-GPL-2.0.txt",
+      "entry": "games/freedoom2/index.html",
+      "cover": "covers/freedoom2.svg",
+      "big": true,
+      "size": 81921885,
+      "duration": "6-10 saat"
+    },
+    {
+      "id": "astray",
+      "title": "Astray",
+      "category": "3D",
+      "tags": [
+        "3D",
+        "Labirent",
+        "Büyük"
+      ],
+      "icon": "🌀",
+      "tagline": "WebGL labirent kaçışı",
+      "description": "Three.js ve Box2D fizik motoruyla inşa edilmiş 3D labirentte yolu bul, çıkışa ulaş.",
+      "controls": "WASD / Ok tuşları: top yuvarla · Fare: kamera (tıkla ve sürükle)",
+      "source": "wwwtyro",
+      "license": "Unlicense",
+      "licenseFile": "games/astray/LICENSE",
+      "entry": "games/astray/index.html",
+      "cover": "covers/astray.svg",
+      "big": true,
+      "size": 1625725,
+      "duration": "10-20 dk"
+    },
+    {
+      "id": "racer",
+      "title": "JavaScript Racer",
+      "category": "Yarış",
+      "tags": [
+        "Yarış",
+        "Retro",
+        "Büyük"
+      ],
+      "icon": "🏁",
+      "tagline": "OutRun tarzı pseudo-3D yarış",
+      "description": "Tepeler, virajlar ve trafik dolu retro bir pistte saatte 300 km hıza ulaş. Jake Gordon'un klasik JavaScript yarışı.",
+      "controls": "Ok tuşları: gaz/fren/direksiyon · Müzik ve kalite ayarları sağ panelde",
+      "source": "Jake Gordon",
+      "license": "MIT",
+      "licenseFile": "games/racer/LICENSE",
+      "entry": "games/racer/index.html",
+      "cover": "covers/racer.svg",
+      "big": true,
+      "size": 8867257,
+      "duration": "5-15 dk"
+    },
+    {
+      "id": "micropolis",
+      "title": "Micropolis",
+      "category": "Strateji",
+      "tags": [
+        "Strateji",
+        "Şehir",
+        "Büyük"
+      ],
+      "icon": "🏙️",
+      "tagline": "Kendi şehrini kur ve yönet",
+      "description": "Açık kaynak SimCity mirası Micropolis'in HTML5 portu. Elektrik, su, yollar, imar ve bütçeyi yöneterek metropol kur.",
+      "controls": "Fare: arazi ve araçlar · Alt panel: inşa araçları · Kaydır: haritayı gez",
+      "source": "Graeme McCutcheon (micropolisJS)",
+      "license": "GPL-3.0 + Name License",
+      "licenseFile": "games/micropolis/COPYING",
+      "entry": "games/micropolis/index.html",
+      "cover": "covers/micropolis.svg",
+      "big": true,
+      "size": 742765,
+      "duration": "Saatlerce"
+    },
+    {
+      "id": "hextris",
+      "title": "Hextris",
+      "category": "Puzzle",
+      "tags": [
+        "Puzzle",
+        "Arcade"
+      ],
+      "icon": "⬡",
+      "tagline": "Altıgenlerin ritmini yakala",
+      "description": "Altıgen etrafında dönen renkli blokları eşleştir, temizlik yap ve kombo serisini bozma.",
+      "controls": "Sol/Sağ ok veya A/D: bloğu döndür · Ekranın iki yanına dokun",
+      "source": "Logan Engstrom ve katkıda bulunanlar",
+      "license": "GPL-3.0",
+      "licenseFile": "games/hextris/LICENSE.md",
+      "entry": "games/hextris/index.html",
+      "cover": "covers/hextris.svg",
+      "big": false,
+      "size": 1507754,
+      "duration": "5-15 dk"
+    },
+    {
+      "id": "2048",
+      "title": "2048",
+      "category": "Puzzle",
+      "tags": [
+        "Puzzle",
+        "Zeka"
+      ],
+      "icon": "🔢",
+      "tagline": "Karoları birleştir, 2048'e ulaş",
+      "description": "Gabriele Cirulli'nin ikonik sayı birleştirme bulmacası. Kaydır, birleştir ve tahtayı doldurmadan 2048'e ulaş.",
+      "controls": "Ok tuşları veya WASD: kaydır · Dokunmatik ekran: kaydırma",
+      "source": "Gabriele Cirulli",
+      "license": "MIT",
+      "licenseFile": "games/2048/LICENSE.txt",
+      "entry": "games/2048/index.html",
+      "cover": "covers/2048.svg",
+      "big": false,
+      "size": 603349,
+      "duration": "5-15 dk"
+    },
+    {
+      "id": "pacman",
+      "title": "Pac-Man",
+      "category": "Arcade",
+      "tags": [
+        "Arcade",
+        "Klasik"
+      ],
+      "icon": "👻",
+      "tagline": "Labirentte hayalet avı",
+      "description": "Dale Harvey'nin HTML5 Pac-Man uyarlaması. Tüm noktaları topla, güç peletleriyle hayaletleri ye.",
+      "controls": "Ok tuşları: yön · Boşluk / P: duraklat",
+      "source": "Dale Harvey",
+      "license": "WTFPL",
+      "licenseFile": "games/pacman/LICENSE",
+      "entry": "games/pacman/index.html",
+      "cover": "covers/pacman.svg",
+      "big": false,
+      "size": 365486,
+      "duration": "5-10 dk"
+    },
+    {
+      "id": "tetris",
+      "title": "Tetris",
+      "category": "Puzzle",
+      "tags": [
+        "Puzzle",
+        "Arcade",
+        "Klasik"
+      ],
+      "icon": "🧱",
+      "tagline": "Düşen blokları ustaca yerleştir",
+      "description": "Jake Gordon'un kanvas tabanlı Tetris oyunu. Satırları temizle, seviye atla, skorunu yükselt.",
+      "controls": "Sol/Sağ: hareket · Yukarı: döndür · Aşağı: yumuşak düş · Boşluk: sert düş · P: duraklat",
+      "source": "Jake Gordon",
+      "license": "MIT",
+      "licenseFile": "games/tetris/LICENSE",
+      "entry": "games/tetris/index.html",
+      "cover": "covers/tetris.svg",
+      "big": false,
+      "size": 69027,
+      "duration": "10-20 dk"
+    },
+    {
+      "id": "chess",
+      "title": "Satranç",
+      "category": "Zeka",
+      "tags": [
+        "Zeka",
+        "Strateji",
+        "Tahta"
+      ],
+      "icon": "♞",
+      "tagline": "Bilgisayara karşı satranç",
+      "description": "Tam kurallı satranç motoru (chess.js) ve şık tahta arayüzü. Beyaz taşlarla oyna, basit yapay zekaya karşı mat et.",
+      "controls": "Taşa tıkla, hedef kareye tıkla · Yeni Oyun / Geri Al / Tahtayı Çevir",
+      "source": "Satranç motoru: chess.js (Jeff Hlywa); arayüz: arcade özel",
+      "license": "BSD-2-Clause",
+      "licenseFile": "games/chess/LICENSE-chess.js.txt",
+      "entry": "games/chess/index.html",
+      "cover": "covers/chess.svg",
+      "big": false,
+      "size": 65752,
+      "duration": "10-30 dk"
+    }
+  ]
+}

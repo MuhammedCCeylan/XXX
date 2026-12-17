@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <script src="../../arcade_bridge.js"></script>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Satranç</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="chess-app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">♞</span>
+          <div>
+            <h1>Satranç</h1>
+            <p id="status" class="status" aria-live="polite">Beyazın sırası</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="new-game" type="button">Yeni Oyun</button>
+          <button id="undo" type="button">Geri Al</button>
+          <button id="flip" type="button">Tahtayı Çevir</button>
+        </div>
+      </header>
+
+      <section class="board-wrap" aria-label="Satranç tahtası alanı">
+        <div id="board" class="board" role="grid" aria-label="Satranç tahtası"></div>
+      </section>
+
+      <footer class="foot">
+        <span id="moves" class="moves" aria-label="Hamle geçmişi"></span>
+        <span class="tip">Beyaz taşlarla oynarsın · Basit yapay zeka siyahı yönetir</span>
+      </footer>
+    </main>
+
+    <script src="chess.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

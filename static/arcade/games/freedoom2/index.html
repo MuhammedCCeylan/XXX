@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <script src="../../arcade_bridge.js"></script>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Freedoom: Phase 2</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #000;
+      }
+      #canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #000;
+        outline: none;
+        object-fit: contain;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(circle at center, #2a0b0b 0%, #050505 70%);
+        color: #fca5a5;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 14px;
+      }
+      #loading .spinner {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 3px solid rgba(252, 165, 165, 0.25);
+        border-top-color: #ef4444;
+        animation: spin 0.85s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <div id="loading"><div class="spinner"></div><div id="loading-text">Freedoom yükleniyor...</div></div>
+    <script>
+      var Module = {
+        canvas: document.getElementById("canvas"),
+        elementPointerLock: true,
+        print: function (text) { console.log(text); },
+        printErr: function (text) { console.error(text); },
+        setStatus: function (text) {
+          var box = document.getElementById("loading");
+          var label = document.getElementById("loading-text");
+          if (!box) return;
+          if (!text) {
+            box.style.display = "none";
+            return;
+          }
+          box.style.display = "flex";
+          if (label) label.textContent = text;
+        },
+        monitorRunDependencies: function (left) {
+          this.totalDependencies = Math.max(this.totalDependencies || 0, left);
+          if (!left) this.setStatus("");
+          else this.setStatus("Yükleniyor... (" + ((this.totalDependencies || left) - left) + "/" + (this.totalDependencies || left) + ")");
+        },
+        totalDependencies: 0,
+        onRuntimeInitialized: function () {
+          if (this.setStatus) this.setStatus("");
+        },
+      };
+      Module.setStatus("Freedoom yükleniyor...");
+    </script>
+    <script async src="freedoom2.js"></script>
+  </body>
+</html>

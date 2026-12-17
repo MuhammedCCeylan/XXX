@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Arcade</title>
+    <link rel="stylesheet" href="launcher.css" />
+  </head>
+  <body>
+    <div class="bg-orbit bg-orbit-a" aria-hidden="true"></div>
+    <div class="bg-orbit bg-orbit-b" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4Z" />
+            <path d="M8 11v4M6 13h4" />
+            <circle cx="16" cy="11.5" r="0.8" fill="currentColor" stroke="none" />
+            <circle cx="18" cy="13.8" r="0.8" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="eyebrow">Çevrimdışı oyun merkezi</span>
+          <h1>ARCADE</h1>
+        </div>
+      </div>
+
+      <div class="topbar-tools">
+        <label class="search" for="search">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.2-3.2" />
+          </svg>
+          <input
+            id="search"
+            type="search"
+            placeholder="Oyun ara: FPS, yarış, bulmaca, satranç..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Oyun ara"
+          />
+        </label>
+        <div class="exit-hint" title="Arcade'den çıkmak için">
+          <kbd>Esc</kbd><span>menü</span>
+          <kbd>Esc</kbd><kbd>Esc</kbd><span>çıkış</span>
+        </div>
+        <button type="button" class="exit-btn" id="exit-arcade" title="Panele dön">Çıkış</button>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="hero-kicker">Seçilmiş büyük oyunlar</p>
+          <h2>Tek kütüphane, tamamen yerel.</h2>
+          <p class="hero-desc">
+            FPS kampanyaları, 3D yarışlar, şehir kurma ve klasik bulmacalar. Yalnızca seçtiğin oyunun dosyaları yüklenir;
+            hiçbir harici bağlantı kullanılmaz.
+          </p>
+        </div>
+        <div class="stats" id="stats" aria-label="Kütüphane özeti"></div>
+      </section>
+
+      <nav class="filters" id="filters" aria-label="Tür filtresi"></nav>
+
+      <section class="grid" id="grid" aria-live="polite" aria-label="Oyun listesi"></section>
+
+      <div class="empty" id="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">🕹️</div>
+        <h3>Eşleşen oyun bulunamadı</h3>
+        <p>Arama terimini değiştir veya tür filtresini temizle.</p>
+      </div>
+    </main>
+
+    <div class="player" id="player" hidden aria-label="Oyun oynatıcı">
+      <div class="stage" id="stage"></div>
+      <div class="player-hud" id="player-hud" aria-label="Oyun kontrolleri">
+        <button type="button" class="hud-btn" id="player-back" title="Arcade menüsüne dön (Esc)">← Menü <kbd>Esc</kbd></button>
+        <button type="button" class="hud-btn hud-exit" id="player-exit" title="Panele dön (çift Esc)">Panele Dön</button>
+      </div>
+      <div class="loader" id="loader" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <div class="loader-title" id="loader-title">Yükleniyor</div>
+        <div class="loader-sub" id="loader-sub">Yerel dosyalar hazırlanıyor...</div>
+      </div>
+      <div class="player-hint" id="player-hint" aria-hidden="true">
+        <span><kbd>Esc</kbd> menü</span>
+        <span class="sep">·</span>
+        <span><kbd>Esc</kbd><kbd>Esc</kbd> çıkış</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="launcher.js"></script>
+  </body>
+</html>
