@@ -43,6 +43,9 @@
       "archives": [
         {
           "url": "https://cdn.classicube.net/client/release/win64/ClassiCube.zip",
+          "mirrors": [
+            "https://github.com/MuhammedCCeylan/XXX/releases/download/arcade-packs-v1/ClassiCube-win64.zip"
+          ],
           "sha256": "52c6eebc5ad84d37d7130cbba0bc8e6034a1b47d19c4c7818fd10411f2b6e8ef",
           "size": 1324845,
           "stripPrefix": "ClassiCube/"
@@ -66,24 +69,36 @@
       "archives": [
         {
           "url": "https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-windows-win64.zip",
+          "mirrors": [
+            "https://github.com/MuhammedCCeylan/XXX/releases/download/arcade-packs-v1/openttd-15.3-windows-win64.zip"
+          ],
           "sha256": "61c0a6a43d81008c7ff4330fb56351bbf66a980cdad041f1d0e08b51f2eeb34c",
           "size": 11250350,
           "stripPrefix": "openttd-15.3-windows-win64/"
         },
         {
           "url": "https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip",
+          "mirrors": [
+            "https://github.com/MuhammedCCeylan/XXX/releases/download/arcade-packs-v1/opengfx-8.0-all.zip"
+          ],
           "sha256": "43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be",
           "size": 3583152,
           "extractTo": "baseset"
         },
         {
           "url": "https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip",
+          "mirrors": [
+            "https://github.com/MuhammedCCeylan/XXX/releases/download/arcade-packs-v1/opensfx-1.0.3-all.zip"
+          ],
           "sha256": "e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759",
           "size": 11566000,
           "extractTo": "baseset"
         },
         {
           "url": "https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-all.zip",
+          "mirrors": [
+            "https://github.com/MuhammedCCeylan/XXX/releases/download/arcade-packs-v1/openmsx-0.4.2-all.zip"
+          ],
           "sha256": "5a4277a2e62d87f2952ea5020dc20fb2f6ffafdccf9913fbf35ad45ee30ec762",
           "size": 140204,
           "extractTo": "baseset"

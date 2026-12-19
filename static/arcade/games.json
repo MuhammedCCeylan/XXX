@@ -281,7 +281,7 @@
       "entry": "games/breakout/index.html",
       "cover": "covers/breakout.svg",
       "big": false,
-      "size": 731880,
+      "size": 731884,
       "duration": "5-15 dk"
     },
     {
@@ -303,7 +303,7 @@
       "entry": "games/pong/index.html",
       "cover": "covers/pong.svg",
       "big": false,
-      "size": 63121,
+      "size": 63125,
       "duration": "5-15 dk"
     },
     {
@@ -325,7 +325,7 @@
       "entry": "games/snakes/index.html",
       "cover": "covers/snakes.svg",
       "big": true,
-      "size": 12121883,
+      "size": 12121887,
       "duration": "5-15 dk"
     },
     {
@@ -347,7 +347,7 @@
       "entry": "games/trex/index.html",
       "cover": "covers/trex.svg",
       "big": false,
-      "size": 2558616,
+      "size": 2558620,
       "duration": "5-15 dk"
     },
     {
@@ -369,7 +369,7 @@
       "entry": "games/tower/index.html",
       "cover": "covers/tower.svg",
       "big": false,
-      "size": 1916438,
+      "size": 1916442,
       "duration": "5-10 dk"
     },
     {
@@ -391,7 +391,7 @@
       "entry": "games/breaklock/index.html",
       "cover": "covers/breaklock.svg",
       "big": false,
-      "size": 898253,
+      "size": 898257,
       "duration": "5-15 dk"
     },
     {
@@ -413,7 +413,7 @@
       "entry": "games/clumsybird/index.html",
       "cover": "covers/clumsybird.svg",
       "big": false,
-      "size": 3982237,
+      "size": 3982241,
       "duration": "5-10 dk"
     },
     {
@@ -435,7 +435,7 @@
       "entry": "games/adarkroom/index.html",
       "cover": "covers/adarkroom.svg",
       "big": true,
-      "size": 10349103,
+      "size": 10349107,
       "duration": "2-4 saat"
     },
     {
@@ -457,7 +457,7 @@
       "entry": "games/candybox2/index.html",
       "cover": "covers/candybox2.svg",
       "big": false,
-      "size": 2803047,
+      "size": 2803051,
       "duration": "2-6 saat"
     },
     {
@@ -479,7 +479,7 @@
       "entry": "games/spacehuggers/index.html",
       "cover": "covers/spacehuggers.svg",
       "big": false,
-      "size": 235474,
+      "size": 235478,
       "duration": "15-30 dk"
     },
     {
@@ -501,7 +501,7 @@
       "entry": "games/sketchbook/index.html",
       "cover": "covers/sketchbook.svg",
       "big": true,
-      "size": 30077051,
+      "size": 30077055,
       "duration": "15-30 dk"
     },
     {
