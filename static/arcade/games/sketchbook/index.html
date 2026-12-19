@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+	<title>Sketchbook</title>
+</head>
+
+<body>
+	<script src="build/sketchbook.min.js"></script>
+	<script>
+		const world = new Sketchbook.World('build/assets/world.glb');
+	</script>
+<script src="../../arcade_bridge.js"></script>
+</body>
+
+</html>

@@ -13,6 +13,8 @@
   var LOADER_HINT_MS = 9000;
   var TOAST_MS = 2400;
   var HINT_VISIBLE_MS = 4200;
+  var PACK_API = "../../api/arcade/packs";
+  var PACK_POLL_MS = 650;
 
   var state = {
     games: [],
@@ -26,7 +28,12 @@
     toastTimer: 0,
     loaderTimer: 0,
     hintTimer: 0,
-    pendingNative: null
+    pendingNative: null,
+    packsAvailable: false,
+    packStatuses: {},
+    packPollTimer: 0,
+    packPollBusy: false,
+    csrfToken: ""
   };
 
   var els = {
@@ -172,6 +179,7 @@
         renderStats();
         renderFilters();
         render();
+        loadPacks();
       })
       .catch(function (err) {
         var box = el("div", "load-error");
@@ -275,11 +283,18 @@
   }
 
   function buildCard(game) {
-    var card = el("article", "game-card" + (game.big ? " is-big" : ""));
+    var card = el(
+      "article",
+      "game-card" + (game.big ? " is-big" : "") + (game.packId ? " is-pack" : "")
+    );
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.dataset.gameId = game.id;
-    card.setAttribute("aria-label", game.title + " oyununu başlat");
+    if (game.packId) card.dataset.packId = game.packId;
+    card.setAttribute(
+      "aria-label",
+      game.packId ? game.title + " oyununu indir ve oyna" : game.title + " oyununu başlat"
+    );
 
     var cover = el("div", "card-cover");
     var img = document.createElement("img");
@@ -290,7 +305,8 @@
     img.width = 640;
     img.height = 360;
     cover.appendChild(img);
-    if (game.big) cover.appendChild(el("span", "card-badge", "Büyük oyun"));
+    if (game.packId) cover.appendChild(el("span", "card-badge card-badge-pack", "İndirilebilir"));
+    else if (game.big) cover.appendChild(el("span", "card-badge", "Büyük oyun"));
     cover.appendChild(el("span", "card-duration", "⏱ " + (game.duration || "")));
     cover.appendChild(el("span", "card-icon", game.icon || "🎮"));
     card.appendChild(cover);
@@ -320,8 +336,20 @@
 
     var foot = el("div", "card-foot");
     foot.appendChild(el("span", "card-size", formatSize(game.size)));
-    foot.appendChild(el("span", "card-play", "Oyna →"));
+    var action = el("span", "card-play", game.packId ? "İndir ve Oyna ⬇" : "Oyna →");
+    if (game.packId) action.dataset.packAction = "1";
+    foot.appendChild(action);
     body.appendChild(foot);
+
+    if (game.packId) {
+      var progress = el("div", "pack-progress");
+      progress.hidden = true;
+      progress.appendChild(el("span", "pack-progress-bar"));
+      body.appendChild(progress);
+      var status = el("div", "pack-status", "Masaüstü paket durumu yükleniyor…");
+      status.dataset.packStatus = "1";
+      body.appendChild(status);
+    }
 
     card.appendChild(body);
     return card;
@@ -333,6 +361,7 @@
     var frag = document.createDocumentFragment();
     for (var i = 0; i < games.length; i++) frag.appendChild(buildCard(games[i]));
     els.grid.replaceChildren(frag);
+    updatePackUi();
   }
 
   function findGame(id) {
@@ -340,6 +369,249 @@
       if (state.games[i].id === id) return state.games[i];
     }
     return null;
+  }
+
+  /* ------------------------------------------------------- indirilebilir paketler */
+
+  function packStatus(packId) {
+    return state.packStatuses[packId] || null;
+  }
+
+  function packErrorMessage(payload, fallback) {
+    return payload && payload.message ? String(payload.message) : fallback;
+  }
+
+  function updatePackCard(card) {
+    var game = findGame(card.dataset.gameId);
+    if (!game || !game.packId) return;
+    var status = packStatus(game.packId);
+    var action = card.querySelector("[data-pack-action]");
+    var statusEl = card.querySelector("[data-pack-status]");
+    var progressEl = card.querySelector(".pack-progress");
+    var barEl = card.querySelector(".pack-progress-bar");
+    if (!action || !statusEl) return;
+    action.classList.remove("is-installing", "is-installed", "is-error", "is-static", "is-native");
+    if (progressEl) progressEl.hidden = true;
+
+    if (!state.packsAvailable) {
+      action.textContent = "Masaüstü gerekli";
+      action.classList.add("is-static");
+      statusEl.textContent = "Büyük oyun: masaüstü uygulamasında tek tıkla indirilir.";
+      return;
+    }
+    if (!status) {
+      action.textContent = "İndir ve Oyna ⬇";
+      statusEl.textContent = "Paket durumu bekleniyor…";
+      return;
+    }
+    var pct = Math.round(Number(status.progress) || 0);
+    if (status.installing) {
+      var label = status.phase === "extracting" ? "Arşiv açılıyor" : "İndiriliyor";
+      action.textContent = label + " %" + pct + " · İptal";
+      action.classList.add("is-installing");
+      if (progressEl && barEl) {
+        progressEl.hidden = false;
+        barEl.style.width = Math.max(2, pct) + "%";
+      }
+      statusEl.textContent =
+        formatSize(status.downloadedBytes || 0) + " / " + formatSize(status.totalBytes || game.size);
+      return;
+    }
+    if (status.phase === "error" && !status.installed) {
+      action.textContent = "Tekrar Dene ↻";
+      action.classList.add("is-error");
+      statusEl.textContent = status.error || "Kurulum başarısız oldu.";
+      return;
+    }
+    if (status.installed) {
+      action.textContent = status.kind === "web" ? "Oyna ▶" : "Başlat ▶";
+      action.classList.add("is-installed");
+      if (status.kind === "native") action.classList.add("is-native");
+      statusEl.textContent =
+        "Kurulu • sürüm " +
+        (status.version || "") +
+        (status.kind === "native" ? " • ayrı pencerede açılır" : "");
+      return;
+    }
+    action.textContent = "İndir ve Oyna ⬇";
+    statusEl.textContent = "Resmi kaynaktan indirilir, SHA-256 ile doğrulanır.";
+  }
+
+  function updatePackUi() {
+    if (!els.grid) return;
+    var cards = els.grid.querySelectorAll(".game-card[data-pack-id]");
+    for (var i = 0; i < cards.length; i++) updatePackCard(cards[i]);
+  }
+
+  function hasInstallingPack() {
+    var ids = Object.keys(state.packStatuses);
+    for (var i = 0; i < ids.length; i++) {
+      if (state.packStatuses[ids[i]] && state.packStatuses[ids[i]].installing) return true;
+    }
+    return false;
+  }
+
+  function fetchPackList() {
+    return fetch(PACK_API, { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    });
+  }
+
+  function loadCsrfToken() {
+    if (state.csrfToken) return;
+    fetch("../../api/csrf_token", { cache: "no-store" })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
+      })
+      .then(function (data) {
+        if (data && data.csrf_token) state.csrfToken = String(data.csrf_token);
+      })
+      .catch(function () {
+        /* opsiyonel: aynı köken Origin başlığı yeterli */
+      });
+  }
+
+  function schedulePackPoll() {
+    if (state.packPollTimer) return;
+    state.packPollTimer = window.setTimeout(function () {
+      state.packPollTimer = 0;
+      pollPacks();
+    }, PACK_POLL_MS);
+  }
+
+  function applyPackList(data) {
+    var packs = data && Array.isArray(data.packs) ? data.packs : [];
+    var next = {};
+    for (var i = 0; i < packs.length; i++) {
+      if (packs[i] && packs[i].id) next[packs[i].id] = packs[i];
+    }
+    state.packStatuses = next;
+    updatePackUi();
+    if (hasInstallingPack()) schedulePackPoll();
+  }
+
+  function pollPacks() {
+    if (state.packPollBusy) {
+      schedulePackPoll();
+      return;
+    }
+    state.packPollBusy = true;
+    fetchPackList()
+      .then(function (data) {
+        state.packPollBusy = false;
+        state.packsAvailable = true;
+        applyPackList(data);
+      })
+      .catch(function () {
+        state.packPollBusy = false;
+        if (hasInstallingPack()) schedulePackPoll();
+      });
+  }
+
+  function loadPacks() {
+    fetchPackList()
+      .then(function (data) {
+        state.packsAvailable = true;
+        loadCsrfToken();
+        applyPackList(data);
+      })
+      .catch(function () {
+        state.packsAvailable = false;
+        state.packStatuses = {};
+        updatePackUi();
+      });
+  }
+
+  function postPackAction(packId, action) {
+    var headers = { "Content-Type": "application/json" };
+    if (state.csrfToken) headers["X-CSRF-Token"] = state.csrfToken;
+    return fetch(PACK_API + "/" + encodeURIComponent(packId) + "/" + action, {
+      method: "POST",
+      headers: headers,
+      body: "{}"
+    }).then(function (res) {
+      return res
+        .json()
+        .catch(function () {
+          return {};
+        })
+        .then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+    });
+  }
+
+  function installPack(game) {
+    showToast(game.title + " indiriliyor…");
+    postPackAction(game.packId, "install")
+      .then(function (result) {
+        if (!result.ok) {
+          showToast(packErrorMessage(result.data, "İndirme başlatılamadı."));
+          loadPacks();
+          return;
+        }
+        if (result.data.pack) {
+          state.packStatuses[result.data.pack.id] = result.data.pack;
+          updatePackUi();
+        }
+        schedulePackPoll();
+      })
+      .catch(function () {
+        showToast("Masaüstü paket servisine ulaşılamadı.");
+      });
+  }
+
+  function cancelPack(game) {
+    showToast("İndirme iptal ediliyor…");
+    postPackAction(game.packId, "cancel")
+      .then(function (result) {
+        if (result.data.pack) {
+          state.packStatuses[result.data.pack.id] = result.data.pack;
+          updatePackUi();
+        }
+        if (!result.ok) showToast(packErrorMessage(result.data, "İndirme iptal edilemedi."));
+      })
+      .catch(function () {
+        showToast("Masaüstü paket servisine ulaşılamadı.");
+      });
+  }
+
+  function launchNativePack(game) {
+    postPackAction(game.packId, "launch")
+      .then(function (result) {
+        if (!result.ok) {
+          showToast(packErrorMessage(result.data, "Oyun başlatılamadı."));
+          return;
+        }
+        exitFullscreenSafe();
+        showToast(game.title + " ayrı pencerede başlatıldı.");
+      })
+      .catch(function () {
+        showToast("Masaüstü paket servisine ulaşılamadı.");
+      });
+  }
+
+  function handlePackClick(game) {
+    if (!state.packsAvailable) {
+      showToast("Bu oyun büyük olduğu için masaüstü uygulamasında tek tıkla indirilir.");
+      return;
+    }
+    var status = packStatus(game.packId);
+    if (!status) {
+      showToast("Paket durumu henüz yüklenmedi.");
+      return;
+    }
+    if (status.installing) {
+      cancelPack(game);
+      return;
+    }
+    if (status.installed) {
+      if (status.kind === "web" && status.entryUrl) openGame(game, status.entryUrl);
+      else launchNativePack(game);
+      return;
+    }
+    installPack(game);
   }
 
   /* ------------------------------------------------------- oynatıcı & Esc */
@@ -356,7 +628,7 @@
     }
   }
 
-  function openGame(game) {
+  function openGame(game, entryOverride) {
     if (!game || state.exiting) return;
     if (state.iframe) removeFrame();
     state.lastEscAt = 0;
@@ -365,10 +637,13 @@
     state.activeGame = game;
     document.body.classList.add("playing");
     els.player.hidden = false;
+    els.player.title = entryOverride ? "İndirilen paket oynatıcısı" : "";
     els.playerHint.classList.remove("dim");
     els.loader.hidden = false;
     els.loaderTitle.textContent = game.title;
-    els.loaderSub.textContent = "Yükleniyor... Yerel dosyalar hazırlanıyor.";
+    els.loaderSub.textContent = entryOverride
+      ? "İndirilen paket dosyaları yükleniyor..."
+      : "Yükleniyor... Yerel dosyalar hazırlanıyor.";
 
     if (state.loaderTimer) window.clearTimeout(state.loaderTimer);
     state.loaderTimer = window.setTimeout(function () {
@@ -403,7 +678,7 @@
     els.stage.replaceChildren(iframe);
     document.title = game.title;
     setNativeMode(true, game.title);
-    iframe.src = game.entry;
+    iframe.src = entryOverride || game.entry;
     requestFullscreenSafe();
     showPlayerHint();
   }
@@ -547,13 +822,21 @@
     render();
   });
 
+  function activateCard(card) {
+    if (!card) return;
+    var game = findGame(card.dataset.gameId);
+    if (!game) return;
+    if (game.packId) handlePackClick(game);
+    else openGame(game);
+  }
+
   els.grid.addEventListener("click", function (event) {
     var target = event.target;
     while (target && target !== els.grid && !(target.classList && target.classList.contains("game-card"))) {
       target = target.parentElement;
     }
     if (!target || target === els.grid) return;
-    openGame(findGame(target.dataset.gameId));
+    activateCard(target);
   });
 
   els.grid.addEventListener("keydown", function (event) {
@@ -564,7 +847,7 @@
     }
     if (!target || target === els.grid) return;
     event.preventDefault();
-    openGame(findGame(target.dataset.gameId));
+    activateCard(target);
   });
 
   els.playerBack.addEventListener("click", function () {

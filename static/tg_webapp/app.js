@@ -17,6 +17,10 @@
     }
   }
 
+  const REDUCED_MOTION =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   const TABS = ["kokpit", "deste", "dosya", "radar", "oyun", "ml", "ayar"];
   const TAB_ALIASES = {
     kokpit: "kokpit",
@@ -53,7 +57,7 @@
   };
   const DECISION_FLY = {
     approve: "flying-right",
-    golden: "flying-right",
+    golden: "flying-up",
     reject: "flying-left",
     relative: "flying-left",
     skip: "flying-up",
@@ -65,12 +69,16 @@
     swipePool: "ALL",
     swipeOffset: 0,
     currentCard: null,
+    hasNextCard: false,
+    preloadedNextImg: null,
     deciding: false,
     combo: 0,
     comboTimer: null,
     undoStack: [],
     dragDx: 0,
     dragDy: 0,
+    swipeIntent: "",
+    suppressNextClick: false,
     dossierUser: "",
     viewedDossiers: {},
     dosyaLoaded: false,
@@ -219,6 +227,19 @@
       else if (kind === "warn") tg.HapticFeedback.notificationOccurred("warning");
       else if (kind === "select") tg.HapticFeedback.selectionChanged();
       else tg.HapticFeedback.impactOccurred("light");
+    } catch (_) {
+      /* noop */
+    }
+  }
+
+  function syncTelegramVerticalSwipes(tabName) {
+    if (!tg) return;
+    try {
+      if (tabName === "deste" && typeof tg.disableVerticalSwipes === "function") {
+        tg.disableVerticalSwipes();
+      } else if (tabName !== "deste" && typeof tg.enableVerticalSwipes === "function") {
+        tg.enableVerticalSwipes();
+      }
     } catch (_) {
       /* noop */
     }
@@ -720,8 +741,64 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Deste (Swipe Game)                                                  */
+  /* Deste (Telegram-Native Swipe Deck)                                  */
   /* ------------------------------------------------------------------ */
+
+  let swipeLoadSeq = 0;
+
+  function _clampSwipe(value, lo, hi) {
+    return Math.max(lo, Math.min(hi, value));
+  }
+
+  function _swipeMetrics(cardEl) {
+    const rect =
+      cardEl && typeof cardEl.getBoundingClientRect === "function" ? cardEl.getBoundingClientRect() : null;
+    const width = Math.max(200, (rect && rect.width) || 340);
+    const height = Math.max(280, (rect && rect.height) || 430);
+    return {
+      width,
+      height,
+      hDist: Math.max(72, Math.min(132, width * 0.27)),
+      upDist: Math.max(88, Math.min(138, height * 0.24)),
+      hVel: 0.52,
+      upVel: 0.58,
+      minFlickDist: 34,
+      minUpFlickDist: 42,
+    };
+  }
+
+  function _swipeRotation(dx, metrics) {
+    return _clampSwipe((dx / metrics.width) * 20, -22, 22);
+  }
+
+  function _swipeReleaseVelocity(samples, fallbackVx, fallbackVy, now) {
+    let vx = fallbackVx;
+    let vy = fallbackVy;
+    if (!samples || !samples.length) return { vx: 0, vy: 0 };
+    const last = samples[samples.length - 1];
+    if (now - last.t > 140) return { vx: 0, vy: 0 };
+    if (samples.length >= 2) {
+      let first = samples[0];
+      for (let i = samples.length - 1; i >= 0; i -= 1) {
+        if (last.t - samples[i].t <= 110) first = samples[i];
+        else break;
+      }
+      const dt = last.t - first.t;
+      if (dt >= 6) {
+        vx = (last.x - first.x) / dt;
+        vy = (last.y - first.y) / dt;
+      }
+    }
+    return {
+      vx: _clampSwipe(vx, -4.5, 4.5),
+      vy: _clampSwipe(vy, -4.5, 4.5),
+    };
+  }
+
+  function _clearFlyVars(cardEl) {
+    if (!cardEl) return;
+    ["--fly-dx", "--fly-dy", "--fly-rot"].forEach((prop) => cardEl.style.removeProperty(prop));
+  }
 
   function updateComboPill() {
     const combo = $("swipe-combo");
@@ -734,43 +811,175 @@
     }
   }
 
+  function _getGhostEls() {
+    return {
+      g1: $("swipe-ghost-next"),
+      g2: document.querySelector("#swipe-stage .ghost-2"),
+    };
+  }
+
+  function _resetGhostCards(instant) {
+    const { g1, g2 } = _getGhostEls();
+    const hasNext = !!state.hasNextCard;
+    [g1, g2].forEach((el) => {
+      if (!el) return;
+      if (instant) {
+        el.style.transition = "none";
+        el.style.transform = hasNext ? "" : "translate3d(0, 0, 0) scale(0.94)";
+        el.style.opacity = hasNext ? "" : "0";
+        void el.offsetWidth;
+        el.style.transition = "";
+      } else {
+        el.style.transition = "";
+        el.style.transform = hasNext ? "" : "translate3d(0, 0, 0) scale(0.94)";
+        el.style.opacity = hasNext ? "" : "0";
+      }
+    });
+  }
+
+  function _promoteGhostCards() {
+    const { g1, g2 } = _getGhostEls();
+    if (!state.hasNextCard) {
+      if (g1) {
+        g1.style.transition = "";
+        g1.style.opacity = "0";
+      }
+      if (g2) {
+        g2.style.transition = "";
+        g2.style.opacity = "0";
+      }
+      return;
+    }
+    if (g1) {
+      g1.style.transition = "";
+      g1.style.transform = "translate3d(0, 0, 0) scale(1)";
+      g1.style.opacity = "1";
+    }
+    if (g2) {
+      g2.style.transition = "";
+      g2.style.transform = "translate3d(0, 12px, 0) scale(0.955)";
+      g2.style.opacity = "0.72";
+    }
+  }
+
   function _resetSwipeStamps() {
     const likeSt = $("swipe-stamp-like");
     const nopeSt = $("swipe-stamp-nope");
     const superSt = $("swipe-stamp-super");
-    if (likeSt) { likeSt.style.opacity = "0"; likeSt.style.transform = "rotate(-16deg) scale(0.85)"; }
-    if (nopeSt) { nopeSt.style.opacity = "0"; nopeSt.style.transform = "rotate(16deg) scale(0.85)"; }
-    if (superSt) { superSt.style.opacity = "0"; superSt.style.transform = "scale(0.85)"; }
-    const ghost = $("swipe-ghost-next");
-    if (ghost) ghost.style.transform = "";
+    const cardEl = $("swipe-card");
+    if (likeSt) {
+      likeSt.style.opacity = "0";
+      likeSt.style.transform = "rotate(-12deg) scale(0.85)";
+    }
+    if (nopeSt) {
+      nopeSt.style.opacity = "0";
+      nopeSt.style.transform = "rotate(12deg) scale(0.85)";
+    }
+    if (superSt) {
+      superSt.style.opacity = "0";
+      superSt.style.transform = "scale(0.85)";
+    }
+    if (cardEl) {
+      cardEl.style.borderColor = "";
+    }
   }
 
-  function _updateSwipeStamps(dx, dy) {
+  function _flashDecisionStamp(decision) {
+    _resetSwipeStamps();
+    const cardEl = $("swipe-card");
+    if (decision === "approve") {
+      const st = $("swipe-stamp-like");
+      if (st) {
+        st.style.opacity = "1";
+        st.style.transform = "rotate(-10deg) scale(1.06)";
+      }
+      if (cardEl) cardEl.style.borderColor = "rgba(34, 197, 94, 0.7)";
+    } else if (decision === "reject" || decision === "relative") {
+      const st = $("swipe-stamp-nope");
+      if (st) {
+        st.style.opacity = "1";
+        st.style.transform = "rotate(10deg) scale(1.06)";
+      }
+      if (cardEl) cardEl.style.borderColor = "rgba(239, 68, 68, 0.7)";
+    } else if (decision === "golden") {
+      const st = $("swipe-stamp-super");
+      if (st) {
+        st.style.opacity = "1";
+        st.style.transform = "scale(1.08)";
+      }
+      if (cardEl) cardEl.style.borderColor = "rgba(251, 191, 36, 0.78)";
+    }
+  }
+
+  function _updateSwipeStamps(dx, dy, metrics) {
+    const m = metrics || _swipeMetrics($("swipe-card"));
     const likeSt = $("swipe-stamp-like");
     const nopeSt = $("swipe-stamp-nope");
     const superSt = $("swipe-stamp-super");
-    const likeRatio = dx > 12 ? Math.min(1, dx / 95) : 0;
-    const nopeRatio = dx < -12 ? Math.min(1, -dx / 95) : 0;
-    const superRatio = (dy < -18 && Math.abs(dx) < 80) ? Math.min(1, -dy / 105) : 0;
+    const cardEl = $("swipe-card");
+
+    const absX = Math.abs(dx);
+    const likeRatio = dx > 0 ? _clampSwipe(dx / m.hDist, 0, 1) : 0;
+    const nopeRatio = dx < 0 ? _clampSwipe(-dx / m.hDist, 0, 1) : 0;
+    const upDominant = dy < 0 && -dy > absX * 0.75;
+    const superRatio = upDominant ? _clampSwipe(-dy / m.upDist, 0, 1) : 0;
+    const sideDamp = superRatio > 0 ? Math.max(0.05, 1 - superRatio * 0.82) : 1;
+    const likeOpacity = likeRatio * sideDamp;
+    const nopeOpacity = nopeRatio * sideDamp;
+
     if (likeSt) {
-      likeSt.style.opacity = String(likeRatio);
-      likeSt.style.transform = `rotate(-16deg) scale(${0.85 + likeRatio * 0.25})`;
+      likeSt.style.opacity = likeOpacity.toFixed(3);
+      likeSt.style.transform = `rotate(${(-12 + likeRatio * 4).toFixed(1)}deg) scale(${(0.84 + likeRatio * 0.24).toFixed(3)})`;
     }
     if (nopeSt) {
-      nopeSt.style.opacity = String(nopeRatio);
-      nopeSt.style.transform = `rotate(16deg) scale(${0.85 + nopeRatio * 0.25})`;
+      nopeSt.style.opacity = nopeOpacity.toFixed(3);
+      nopeSt.style.transform = `rotate(${(12 - nopeRatio * 4).toFixed(1)}deg) scale(${(0.84 + nopeRatio * 0.24).toFixed(3)})`;
     }
     if (superSt) {
-      superSt.style.opacity = String(superRatio);
-      superSt.style.transform = `scale(${0.85 + superRatio * 0.25})`;
+      superSt.style.opacity = superRatio.toFixed(3);
+      superSt.style.transform = `scale(${(0.84 + superRatio * 0.26).toFixed(3)})`;
     }
-    const ghost = $("swipe-ghost-next");
-    if (ghost) {
-      const ratio = Math.max(likeRatio, nopeRatio, superRatio);
-      const sc = 0.96 + ratio * 0.035;
-      const ty = 10 - ratio * 8;
-      ghost.style.transform = `translateY(${ty.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+
+    if (cardEl) {
+      if (likeOpacity > 0.12 && likeOpacity >= nopeOpacity && likeOpacity >= superRatio) {
+        cardEl.style.borderColor = `rgba(34, 197, 94, ${(0.12 + likeOpacity * 0.6).toFixed(2)})`;
+      } else if (nopeOpacity > 0.12 && nopeOpacity >= superRatio) {
+        cardEl.style.borderColor = `rgba(239, 68, 68, ${(0.12 + nopeOpacity * 0.6).toFixed(2)})`;
+      } else if (superRatio > 0.12) {
+        cardEl.style.borderColor = `rgba(251, 191, 36, ${(0.12 + superRatio * 0.65).toFixed(2)})`;
+      } else {
+        cardEl.style.borderColor = "";
+      }
     }
+
+    const { g1, g2 } = _getGhostEls();
+    const hasNext = !!state.hasNextCard;
+    const progress = _clampSwipe(Math.max(likeRatio, nopeRatio, superRatio), 0, 1);
+    if (g1) {
+      g1.style.transition = "none";
+      const ty1 = 12 - progress * 12;
+      const sc1 = 0.955 + progress * 0.045;
+      g1.style.transform = `translate3d(0, ${ty1.toFixed(1)}px, 0) scale(${sc1.toFixed(3)})`;
+      g1.style.opacity = hasNext ? (0.72 + progress * 0.28).toFixed(3) : "0";
+    }
+    if (g2) {
+      g2.style.transition = "none";
+      const ty2 = 22 - progress * 10;
+      const sc2 = 0.91 + progress * 0.045;
+      g2.style.transform = `translate3d(0, ${ty2.toFixed(1)}px, 0) scale(${sc2.toFixed(3)})`;
+      g2.style.opacity = hasNext ? (0.38 + progress * 0.34).toFixed(3) : "0";
+    }
+  }
+
+  function computeSwipeIntent(dx, dy, metrics) {
+    const m = metrics || _swipeMetrics($("swipe-card"));
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    if (dy < 0 && -dy >= m.upDist && -dy > absX * 1.02) return "golden";
+    if (dx >= m.hDist && absX >= absY * 0.65) return "approve";
+    if (dx <= -m.hDist && absX >= absY * 0.65) return "reject";
+    if (dy < 0 && -dy >= m.upDist && absX < m.hDist * 0.9) return "golden";
+    return "";
   }
 
   function _updatePoolCounts(counts) {
@@ -805,44 +1014,93 @@
       haptic("ok");
       showToast(`↩️ @${last.card.username} geri alındı`);
       state.swipeOffset = 0;
-      await loadNextSwipeCard();
+      await loadNextSwipeCard({ undoFrom: last.decision });
     } catch (err) {
       haptic("err");
       showToast(err.message, true);
     }
   }
 
-  async function loadNextSwipeCard() {
+  async function loadNextSwipeCard(opts) {
+    const options = opts || {};
     const cardEl = $("swipe-card");
     const emptyEl = $("swipe-empty");
     if (!cardEl || !emptyEl) return;
+    const seq = ++swipeLoadSeq;
+
     cardEl.classList.remove("flying-left", "flying-right", "flying-up", "dragging", "card-enter");
+    cardEl.style.transition = "none";
     cardEl.style.transform = "";
     cardEl.style.opacity = "";
+    cardEl.style.borderColor = "";
+    _clearFlyVars(cardEl);
     _resetSwipeStamps();
+
     const bodyToggle = $("swipe-body-toggle");
     if (bodyToggle) bodyToggle.classList.remove("expanded");
+
     try {
       const res = await apiFetch(
         `/api/tg_webapp/triage/next?pool=${encodeURIComponent(state.swipePool)}&offset=${state.swipeOffset}`
       );
+      if (seq !== swipeLoadSeq) return;
       _updatePoolCounts(res.remaining_counts);
+
       const nextImg = $("swipe-next-photo");
+      state.hasNextCard = !!(res.next_card && res.next_card.username);
       if (nextImg) {
-        if (res.next_card && res.next_card.photo_url) {
-          nextImg.src = mediaUrl(res.next_card.photo_url);
+        if (state.hasNextCard && res.next_card.photo_url) {
+          const nextSrc = mediaUrl(res.next_card.photo_url);
+          try {
+            nextImg.decoding = "async";
+          } catch (_) {
+            /* noop */
+          }
+          try {
+            nextImg.loading = "eager";
+          } catch (_) {
+            /* noop */
+          }
+          try {
+            nextImg.fetchPriority = "high";
+          } catch (_) {
+            /* noop */
+          }
+          if (nextImg.getAttribute("src") !== nextSrc) {
+            nextImg.src = nextSrc;
+          }
           nextImg.classList.remove("hidden");
+          const pre = new Image();
+          try {
+            pre.decoding = "async";
+          } catch (_) {
+            /* noop */
+          }
+          try {
+            pre.fetchPriority = "high";
+          } catch (_) {
+            /* noop */
+          }
+          pre.src = nextSrc;
+          state.preloadedNextImg = pre;
         } else {
           nextImg.classList.add("hidden");
+          nextImg.removeAttribute("src");
+          state.preloadedNextImg = null;
         }
       }
+
       const c = res.card;
       state.currentCard = c || null;
       if (!c) {
+        cardEl.style.transition = "";
         cardEl.classList.add("hidden");
         emptyEl.classList.remove("hidden");
+        state.hasNextCard = false;
+        _resetGhostCards(true);
         return;
       }
+
       emptyEl.classList.add("hidden");
       cardEl.classList.remove("hidden");
 
@@ -850,14 +1108,39 @@
       const ph = $("swipe-photo-placeholder");
       if (img && ph) {
         if (c.photo_url) {
-          img.src = mediaUrl(c.photo_url);
+          const src = mediaUrl(c.photo_url);
+          img.onerror = () => {
+            img.classList.add("hidden");
+            ph.classList.remove("hidden");
+          };
+          try {
+            img.decoding = "async";
+          } catch (_) {
+            /* noop */
+          }
+          try {
+            img.loading = "eager";
+          } catch (_) {
+            /* noop */
+          }
+          try {
+            img.fetchPriority = "high";
+          } catch (_) {
+            /* noop */
+          }
+          if (img.getAttribute("src") !== src) {
+            img.src = src;
+          }
           img.classList.remove("hidden");
           ph.classList.add("hidden");
         } else {
+          img.onerror = null;
+          img.removeAttribute("src");
           img.classList.add("hidden");
           ph.classList.remove("hidden");
         }
       }
+
       setText("swipe-score", Number(c.ai_score || 0).toFixed(1));
       setText("swipe-status", c.status || "-");
       setText("swipe-username", `@${c.username || ""}`);
@@ -876,21 +1159,49 @@
       updateComboPill();
       _syncUndoButton();
 
-      cardEl.classList.remove("card-enter");
-      void cardEl.offsetWidth;
-      cardEl.classList.add("card-enter");
+      _resetGhostCards(true);
+
+      if (options.undoFrom && !REDUCED_MOTION) {
+        const fromDir = DECISION_FLY[options.undoFrom] || "flying-left";
+        const startTf =
+          fromDir === "flying-right"
+            ? "translate3d(115%, 14px, 0) rotate(14deg) scale(0.96)"
+            : fromDir === "flying-up"
+              ? "translate3d(0, -100%, 0) scale(0.94)"
+              : "translate3d(-115%, 14px, 0) rotate(-14deg) scale(0.96)";
+        cardEl.style.transition = "none";
+        cardEl.style.transform = startTf;
+        cardEl.style.opacity = "0";
+        void cardEl.offsetWidth;
+        cardEl.style.transition = "";
+        cardEl.style.transform = "";
+        cardEl.style.opacity = "";
+      } else if (options.fromSwipe) {
+        cardEl.style.transition = "";
+        cardEl.style.transform = "";
+        cardEl.style.opacity = "";
+      } else {
+        cardEl.style.transition = "";
+        void cardEl.offsetWidth;
+        cardEl.classList.add("card-enter");
+      }
     } catch (err) {
+      if (seq !== swipeLoadSeq) return;
+      cardEl.style.transition = "";
       showToast(err.message, true);
     }
   }
 
-  async function decideSwipe(decision) {
+  async function decideSwipe(decision, releaseState) {
     if (state.deciding || !state.currentCard || !state.currentCard.username) return;
     const card = state.currentCard;
     const uname = card.username;
     const cardEl = $("swipe-card");
+    const hasRelease = !!releaseState;
+
     state.deciding = true;
     state.currentCard = null;
+    state.swipeIntent = "";
     haptic("tap");
 
     const rect = cardEl ? cardEl.getBoundingClientRect() : null;
@@ -898,21 +1209,41 @@
     const fy = rect ? rect.top + rect.height / 2 : undefined;
 
     if (cardEl) {
-      cardEl.classList.remove("dragging", "flying-left", "flying-right", "flying-up");
-      cardEl.style.transform = "";
-      const fly = DECISION_FLY[decision] || "flying-up";
-      if (fly === "flying-up") {
-        cardEl.style.transform = `translateY(${Math.min(0, state.dragDy || 0)}px)`;
-      }
+      const startDx = hasRelease ? Number(releaseState.dx || 0) : 0;
+      const startDy = hasRelease ? Number(releaseState.dy || 0) : 0;
+      const startRot = hasRelease ? Number(releaseState.rot || 0) : 0;
+      const velX = hasRelease ? Number(releaseState.vx || 0) : 0;
+      const velY = hasRelease ? Number(releaseState.vy || 0) : 0;
+
+      cardEl.classList.remove("dragging", "card-enter", "flying-left", "flying-right", "flying-up");
+      cardEl.style.transition = "none";
+      cardEl.style.transform = `translate3d(${startDx.toFixed(1)}px, ${startDy.toFixed(1)}px, 0) rotate(${startRot.toFixed(2)}deg)`;
+      cardEl.style.opacity = "1";
+      _flashDecisionStamp(decision);
+      // Bırakma noktasından başlayıp parmak hızı yönünde devam eden uçuş hedefi.
+      const flyDx = Math.round(_clampSwipe(startDx * 0.18 + velX * 140, -160, 160));
+      const flyDy = Math.round(_clampSwipe(startDy * 0.18 + velY * 120, -180, 180));
+      const flyRot = _clampSwipe(startRot * 0.35, -12, 12);
+      cardEl.style.setProperty("--fly-dx", `${flyDx}px`);
+      cardEl.style.setProperty("--fly-dy", `${flyDy}px`);
+      cardEl.style.setProperty("--fly-rot", `${flyRot.toFixed(2)}deg`);
       void cardEl.offsetWidth;
+      cardEl.style.transition = "";
+      const fly = DECISION_FLY[decision] || "flying-up";
       cardEl.classList.add(fly);
     }
 
+    _promoteGhostCards();
+
+    const animMs = REDUCED_MOTION ? 20 : 290;
+    const animPromise = new Promise((resolve) => setTimeout(resolve, animMs));
+    const decPromise = apiFetch("/api/tg_webapp/triage/decide", {
+      method: "POST",
+      body: JSON.stringify({ username: uname, decision }),
+    });
+
     try {
-      const decRes = await apiFetch("/api/tg_webapp/triage/decide", {
-        method: "POST",
-        body: JSON.stringify({ username: uname, decision }),
-      });
+      const [decRes] = await Promise.all([decPromise, animPromise]);
       haptic("ok");
       if (decision !== "skip") {
         state.undoStack.push({
@@ -943,20 +1274,26 @@
       if (evName) {
         recordGameEvent(evName, { username: uname }, { x: fx, y: fy, gold: decision === "golden" });
       }
-      await new Promise((resolve) => setTimeout(resolve, 190));
-      await loadNextSwipeCard();
+      await loadNextSwipeCard({ fromSwipe: true });
     } catch (err) {
       haptic("err");
       showToast(err.message, true);
       if (cardEl) {
         cardEl.classList.remove("flying-left", "flying-right", "flying-up", "dragging");
+        _clearFlyVars(cardEl);
+        cardEl.style.transition = "";
         cardEl.style.transform = "";
+        cardEl.style.opacity = "";
+        cardEl.style.borderColor = "";
       }
       _resetSwipeStamps();
+      _resetGhostCards(false);
       state.currentCard = card;
       updateComboPill();
     } finally {
       state.deciding = false;
+      state.dragDx = 0;
+      state.dragDy = 0;
     }
   }
 
@@ -966,20 +1303,58 @@
     let startY = 0;
     let dx = 0;
     let dy = 0;
+    let rot = 0;
     let dragging = false;
+    let movedDist = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let vx = 0;
+    let vy = 0;
+    let rafId = null;
+    let samples = [];
+
+    const flushFrame = () => {
+      rafId = null;
+      if (!dragging) return;
+      const metrics = _swipeMetrics(cardEl);
+      rot = _swipeRotation(dx, metrics);
+      cardEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+      _updateSwipeStamps(dx, dy, metrics);
+
+      const nextIntent = computeSwipeIntent(dx, dy, metrics);
+      if (nextIntent !== state.swipeIntent) {
+        state.swipeIntent = nextIntent;
+        if (nextIntent) haptic("select");
+      }
+    };
 
     cardEl.addEventListener("pointerdown", (e) => {
-      if (state.deciding || !state.currentCard) return;
+      if (dragging || state.deciding || !state.currentCard) return;
       if (e.target && e.target.closest && e.target.closest("a, button")) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
+
       pointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastTime = performance.now();
       dx = 0;
       dy = 0;
+      rot = 0;
+      vx = 0;
+      vy = 0;
+      samples = [];
+      movedDist = 0;
       dragging = true;
       state.dragDx = 0;
       state.dragDy = 0;
+      state.swipeIntent = "";
+      state.suppressNextClick = false;
+
+      cardEl.classList.remove("flying-left", "flying-right", "flying-up", "card-enter");
+      cardEl.style.transition = "";
       cardEl.classList.add("dragging");
       try {
         cardEl.setPointerCapture(pointerId);
@@ -990,18 +1365,37 @@
 
     cardEl.addEventListener("pointermove", (e) => {
       if (!dragging || e.pointerId !== pointerId) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - lastTime);
+      const instVx = (e.clientX - lastX) / dt;
+      const instVy = (e.clientY - lastY) / dt;
+      vx = vx * 0.35 + instVx * 0.65;
+      vy = vy * 0.35 + instVy * 0.65;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastTime = now;
+      samples.push({ x: e.clientX, y: e.clientY, t: now });
+      while (samples.length > 1 && now - samples[0].t > 160) samples.shift();
+      if (samples.length > 8) samples.shift();
+
       dx = e.clientX - startX;
       dy = e.clientY - startY;
+      movedDist = Math.max(movedDist, Math.hypot(dx, dy));
       state.dragDx = dx;
       state.dragDy = dy;
-      const rot = Math.max(-16, Math.min(16, dx / 12));
-      cardEl.style.transform = `translate(${dx}px, ${dy * 0.35}px) rotate(${rot}deg)`;
-      _updateSwipeStamps(dx, dy);
+
+      if (rafId === null) {
+        rafId = requestAnimationFrame(flushFrame);
+      }
     });
 
     const finish = (e) => {
       if (!dragging) return;
       if (e && e.pointerId !== undefined && e.pointerId !== pointerId) return;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
       dragging = false;
       try {
         if (pointerId !== null) cardEl.releasePointerCapture(pointerId);
@@ -1009,22 +1403,72 @@
         /* noop */
       }
       pointerId = null;
-      cardEl.classList.remove("dragging");
-      cardEl.style.transform = "";
-      _resetSwipeStamps();
+
+      const metrics = _swipeMetrics(cardEl);
+      if (movedDist > 8) {
+        state.suppressNextClick = true;
+        setTimeout(() => {
+          state.suppressNextClick = false;
+        }, 250);
+      }
+
       const finalDx = dx;
       const finalDy = dy;
+      const finalRot = _swipeRotation(finalDx, metrics);
+      const now = performance.now();
+      const releaseVel = _swipeReleaseVelocity(samples, vx, vy, now);
+
       dx = 0;
       dy = 0;
-      state.dragDx = 0;
-      state.dragDy = 0;
-      if (finalDx > 82) decideSwipe("approve");
-      else if (finalDx < -82) decideSwipe("reject");
-      else if (finalDy < -100 && Math.abs(finalDx) < 82) decideSwipe("golden");
+      rot = 0;
+      vx = 0;
+      vy = 0;
+      samples = [];
+
+      let intent = "";
+      if (e && e.type !== "pointercancel") {
+        intent = computeSwipeIntent(finalDx, finalDy, metrics);
+        if (!intent) {
+          const absVx = Math.abs(releaseVel.vx);
+          const absVy = Math.abs(releaseVel.vy);
+          if (releaseVel.vx > metrics.hVel && finalDx > metrics.minFlickDist && absVx >= absVy) {
+            intent = "approve";
+          } else if (releaseVel.vx < -metrics.hVel && finalDx < -metrics.minFlickDist && absVx >= absVy) {
+            intent = "reject";
+          } else if (
+            releaseVel.vy < -metrics.upVel &&
+            finalDy < -metrics.minUpFlickDist &&
+            Math.abs(finalDx) < metrics.hDist * 0.95
+          ) {
+            intent = "golden";
+          }
+        }
+      }
+
+      if (intent) {
+        decideSwipe(intent, {
+          dx: finalDx,
+          dy: finalDy,
+          rot: finalRot,
+          vx: releaseVel.vx,
+          vy: releaseVel.vy,
+        });
+      } else {
+        state.swipeIntent = "";
+        state.dragDx = 0;
+        state.dragDy = 0;
+        cardEl.classList.remove("dragging");
+        cardEl.style.transition = "";
+        cardEl.style.transform = "";
+        cardEl.style.borderColor = "";
+        _resetSwipeStamps();
+        _resetGhostCards(false);
+      }
     };
 
     cardEl.addEventListener("pointerup", finish);
     cardEl.addEventListener("pointercancel", finish);
+    cardEl.addEventListener("lostpointercapture", finish);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1536,6 +1980,7 @@
     const key = String(rawName || "").toLowerCase();
     const tabName = TAB_ALIASES[key] || (TABS.indexOf(key) !== -1 ? key : "kokpit");
     state.activeTab = tabName;
+    syncTelegramVerticalSwipes(tabName);
     document.querySelectorAll(".view-pane").forEach((el) => {
       el.classList.toggle("active", el.id === `view-${tabName}`);
     });
@@ -1732,6 +2177,10 @@
     const swipeBody = $("swipe-body-toggle");
     if (swipeBody) {
       swipeBody.addEventListener("click", (e) => {
+        if (state.suppressNextClick) {
+          state.suppressNextClick = false;
+          return;
+        }
         if (e.target && e.target.closest && e.target.closest("a")) return;
         swipeBody.classList.toggle("expanded");
       });
@@ -1845,6 +2294,7 @@
     }
     bindEvents();
     const startTab = resolveStartTab(getStartParam());
+    syncTelegramVerticalSwipes(startTab || "kokpit");
     await Promise.allSettled([loadBootstrap(), loadTrends(), loadGameState()]);
     await recordDailyVisit();
     state.bootstrapped = true;

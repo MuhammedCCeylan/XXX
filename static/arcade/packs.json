@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "luanti",
+      "gameId": "luanti",
+      "title": "Luanti (Minetest)",
+      "version": "5.18.1",
+      "kind": "native",
+      "license": "LGPL-2.1+ / MIT / CC-BY-SA-4.0",
+      "sourceUrl": "https://github.com/luanti-org/luanti/releases/tag/5.18.1",
+      "homepage": "https://www.luanti.org/",
+      "archives": [
+        {
+          "url": "https://github.com/luanti-org/luanti/releases/download/5.18.1/luanti-5.18.1-win64.zip",
+          "sha256": "f83e985f3cad0ea69bc121086a15f2fdb726f282ff5e429fe998df91fa33d2fc",
+          "size": 17822232,
+          "stripPrefix": "luanti-5.18.1-win64/"
+        },
+        {
+          "url": "https://github.com/luanti-org/minetest_game/archive/refs/tags/5.8.0.zip",
+          "sha256": "f8ffdcb9cc385648fc30caf42f7f4249dc9ab284c9ca46e06c482133f7dbcf32",
+          "size": 3143100,
+          "stripPrefix": "minetest_game-5.8.0/",
+          "extractTo": "games/minetest_game"
+        }
+      ],
+      "launch": {
+        "executable": "bin/luanti.exe",
+        "args": [],
+        "cwd": "."
+      }
+    },
+    {
+      "id": "classicube",
+      "gameId": "classicube",
+      "title": "ClassiCube",
+      "version": "1.4.0",
+      "kind": "native",
+      "license": "BSD-3-Clause / MIT",
+      "sourceUrl": "https://github.com/ClassiCube/ClassiCube/releases/tag/1.4.0",
+      "homepage": "https://www.classicube.net/",
+      "archives": [
+        {
+          "url": "https://cdn.classicube.net/client/release/win64/ClassiCube.zip",
+          "sha256": "52c6eebc5ad84d37d7130cbba0bc8e6034a1b47d19c4c7818fd10411f2b6e8ef",
+          "size": 1324845,
+          "stripPrefix": "ClassiCube/"
+        }
+      ],
+      "launch": {
+        "executable": "ClassiCube.exe",
+        "args": [],
+        "cwd": "."
+      }
+    },
+    {
+      "id": "openttd",
+      "gameId": "openttd",
+      "title": "OpenTTD",
+      "version": "15.3",
+      "kind": "native",
+      "license": "GPL-2.0-only",
+      "sourceUrl": "https://github.com/OpenTTD/OpenTTD/releases/tag/15.3",
+      "homepage": "https://www.openttd.org/",
+      "archives": [
+        {
+          "url": "https://cdn.openttd.org/openttd-releases/15.3/openttd-15.3-windows-win64.zip",
+          "sha256": "61c0a6a43d81008c7ff4330fb56351bbf66a980cdad041f1d0e08b51f2eeb34c",
+          "size": 11250350,
+          "stripPrefix": "openttd-15.3-windows-win64/"
+        },
+        {
+          "url": "https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip",
+          "sha256": "43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be",
+          "size": 3583152,
+          "extractTo": "baseset"
+        },
+        {
+          "url": "https://cdn.openttd.org/opensfx-releases/1.0.3/opensfx-1.0.3-all.zip",
+          "sha256": "e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759",
+          "size": 11566000,
+          "extractTo": "baseset"
+        },
+        {
+          "url": "https://cdn.openttd.org/openmsx-releases/0.4.2/openmsx-0.4.2-all.zip",
+          "sha256": "5a4277a2e62d87f2952ea5020dc20fb2f6ffafdccf9913fbf35ad45ee30ec762",
+          "size": 140204,
+          "extractTo": "baseset"
+        }
+      ],
+      "launch": {
+        "executable": "openttd.exe",
+        "args": [],
+        "cwd": "."
+      }
+    }
+  ]
+}

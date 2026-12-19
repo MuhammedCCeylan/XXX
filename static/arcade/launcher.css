@@ -620,6 +620,74 @@ kbd {
   transform: translateX(2px);
 }
 
+.game-card.is-pack {
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+.game-card.is-pack:hover {
+  border-color: rgba(52, 211, 153, 0.75);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(52, 211, 153, 0.18);
+}
+
+.card-badge-pack {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(3, 20, 15, 0.82);
+  color: #6ee7b7;
+}
+
+.card-play.is-installed {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  color: #022c22;
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+}
+
+.card-play.is-installing {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #291a00;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.26);
+}
+
+.card-play.is-error {
+  background: linear-gradient(135deg, #f87171, #ef4444);
+  color: #2b0505;
+  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.26);
+}
+
+.card-play.is-static {
+  background: rgba(51, 65, 85, 0.9);
+  color: #cbd5e1;
+  box-shadow: none;
+}
+
+.pack-progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.pack-progress[hidden] {
+  display: none;
+}
+
+.pack-progress-bar {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #34d399, #38bdf8);
+  transition: width 0.25s ease;
+}
+
+.pack-status {
+  min-height: 16px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 /* ------------------------------------------------------------------- empty */
 
 .empty {
