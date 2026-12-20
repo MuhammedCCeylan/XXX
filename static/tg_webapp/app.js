@@ -2056,6 +2056,7 @@
   let _faceAnglePayloads = [];
   let _faceScope = "all";
   let _faceGenderMode = "soft";
+  let _faceDeepMode = false;
   let _lastSelectedFaceCrop = "";
 
   function _resizeImageFileToJpegBlob(file, maxDim, quality) {
@@ -2195,7 +2196,8 @@
     if (modelBadge) {
       const ens = res.ensemble_used ? " + Ensemble" : "";
       const ang = res.angles_used > 1 ? ` · ${res.angles_used} açı` : "";
-      modelBadge.textContent = `${res.model_id || ""}${ens}${ang}`;
+      const occ = (res.occlusion_compensated || res.deep_mode_active) ? " · 🕶️ Gözlük/Derin" : "";
+      modelBadge.textContent = `${res.model_id || ""}${ens}${ang}${occ}`;
     }
 
     _renderFaceAnalysis(res.query_analysis || null);
@@ -2273,6 +2275,13 @@
       const title = document.createElement("div");
       title.className = "list-item-title";
       title.textContent = `@${m.username} • %${probPct}`;
+      const circleLabels = { mutual: "Karşılıklı", following: "Takip Ediyorsun", follower: "Takipçin" };
+      if (m.in_social_circle && circleLabels[m.in_social_circle]) {
+        const cp = document.createElement("span");
+        cp.className = "face-circle-pill";
+        cp.textContent = circleLabels[m.in_social_circle];
+        title.appendChild(cp);
+      }
       const sub = document.createElement("div");
       sub.className = "list-item-sub";
       const cosTxt = m.raw_cosine !== undefined ? `cos:${m.raw_cosine}` : "";
@@ -2284,6 +2293,33 @@
       body.appendChild(title);
       body.appendChild(sub);
       if (m.bio) body.appendChild(bio);
+      const hasAlts = Array.isArray(m.alt_face_accounts) && m.alt_face_accounts.length > 0;
+      const hasTags = Array.isArray(m.tagged_in_posts) && m.tagged_in_posts.length > 0;
+      const hasExt = Boolean(m.external_url);
+      if (hasAlts || hasTags || hasExt) {
+        const xs = document.createElement("div");
+        xs.className = "face-cross-signals";
+        if (hasAlts) {
+          const al = document.createElement("div");
+          al.textContent = "🪞 Benzer/Yan hesap: " + m.alt_face_accounts.map((a) => `@${a.username} (${Math.round((a.similarity || 0) * 100)}%)`).join(", ");
+          xs.appendChild(al);
+        }
+        if (hasTags) {
+          const tg = document.createElement("div");
+          tg.textContent = "🏷️ Birlikte etiketli: " + m.tagged_in_posts.map((u) => `@${u}`).join(", ");
+          xs.appendChild(tg);
+        }
+        if (hasExt) {
+          const extA = document.createElement("a");
+          const rawUrl = String(m.external_url).split(" | ")[0].trim();
+          extA.href = rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`;
+          extA.target = "_blank";
+          extA.rel = "noopener";
+          extA.textContent = `🔗 ${rawUrl}`;
+          xs.appendChild(extA);
+        }
+        body.appendChild(xs);
+      }
       item.appendChild(body);
 
       const badge = document.createElement("span");
@@ -2375,9 +2411,10 @@
         const fd = new FormData();
         arr.forEach((p, idx) => fd.append("photos", p.blob, `face_${idx}.jpg`));
         fd.append("face_index", String(faceIndex || 0));
-        fd.append("top_k", "5");
+        fd.append("top_k", _faceDeepMode ? "8" : "5");
         fd.append("scope", _faceScope);
         fd.append("gender_mode", _faceGenderMode);
+        fd.append("deep_mode", _faceDeepMode ? "1" : "0");
         fetchOpts = { method: "POST", timeoutMs: 45000, body: fd };
       } else {
         fetchOpts = {
@@ -2386,9 +2423,10 @@
           body: JSON.stringify({
             images_b64: arr.map((p) => (p && p.previewDataUrl) || "").filter(Boolean),
             face_index: faceIndex || 0,
-            top_k: 5,
+            top_k: _faceDeepMode ? 8 : 5,
             scope: _faceScope,
             gender_mode: _faceGenderMode,
+            deep_mode: _faceDeepMode,
           }),
         };
       }
@@ -2657,6 +2695,15 @@
         if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, 0);
       });
     });
+    const deepModeBtn = $("btn-face-deep-mode");
+    if (deepModeBtn) {
+      deepModeBtn.addEventListener("click", () => {
+        _faceDeepMode = !_faceDeepMode;
+        deepModeBtn.classList.toggle("active", _faceDeepMode);
+        deepModeBtn.setAttribute("data-face-deep", _faceDeepMode ? "1" : "0");
+        if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, 0);
+      });
+    }
     const enrollInp = $("face-enroll-input");
     if (enrollInp) {
       enrollInp.addEventListener("click", () => {

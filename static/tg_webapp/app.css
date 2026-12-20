@@ -1696,6 +1696,26 @@ textarea {
   border: 1px solid rgba(16, 185, 129, 0.4);
 }
 
+.face-cross-signals {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.face-circle-pill {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
 .xp-float {
 
   position: absolute;
