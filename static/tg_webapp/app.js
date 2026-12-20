@@ -260,6 +260,8 @@
 
   async function apiFetch(path, opts) {
     const options = opts ? Object.assign({}, opts) : {};
+    const timeoutMs = Number(options.timeoutMs || 0);
+    delete options.timeoutMs;
     const headers = Object.assign({}, options.headers || {});
     if (tg && tg.initData) {
       headers["X-Telegram-Init-Data"] = tg.initData;
@@ -268,11 +270,23 @@
       headers["Content-Type"] = "application/json";
     }
     options.headers = headers;
+    let ctrl = null;
+    let timer = null;
+    if (timeoutMs > 0 && typeof AbortController === "function" && !options.signal) {
+      ctrl = new AbortController();
+      options.signal = ctrl.signal;
+      timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    }
     let resp;
     try {
       resp = await fetch(apiUrl(path), options);
-    } catch (_) {
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error(`İstek zaman aşımına uğradı (${Math.round(timeoutMs / 1000)} sn). Tekrar dene.`);
+      }
       throw new Error("Bağlantı hatası. İnternetini kontrol et.");
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     let data = {};
     try {
@@ -2046,7 +2060,7 @@
         const img = new Image();
         img.onerror = () => reject(new Error("Görsel açılamadı"));
         img.onload = () => {
-          const cap = maxDim || 1024;
+          const cap = maxDim || 640;
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
           if (w > cap || h > cap) {
@@ -2059,7 +2073,7 @@
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL("image/jpeg", 0.86));
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
         };
         img.src = reader.result;
       };
@@ -2189,11 +2203,13 @@
     try {
       const res = await apiFetch("/api/tg_webapp/face/search", {
         method: "POST",
+        timeoutMs: 35000,
         body: JSON.stringify({ image_b64: b64, face_index: faceIndex || 0, top_k: 5 }),
       });
       _renderFaceMatches(res);
       if (statusEl) {
-        statusEl.textContent = `✅ ${res.faces_detected || 1} yüz tespit edildi, en yakın ${(res.matches || []).length} eşleşme listelendi.`;
+        const msTxt = res.elapsed_ms !== undefined ? ` · ${res.elapsed_ms} ms` : "";
+        statusEl.textContent = `✅ ${res.faces_detected || 1} yüz${msTxt} · ${(res.matches || []).length} eşleşme.`;
       }
       haptic("ok");
     } catch (err) {
@@ -2206,7 +2222,7 @@
   async function handleFaceFileSelected(file) {
     if (!file) return;
     try {
-      const b64 = await _resizeImageFileToJpegB64(file, 1024);
+      const b64 = await _resizeImageFileToJpegB64(file, 640);
       _lastFaceQueryB64 = b64;
       const wrap = $("face-preview-wrap");
       const prev = $("face-query-preview");
@@ -2228,9 +2244,10 @@
       statusEl.classList.remove("hidden");
     }
     try {
-      const b64 = await _resizeImageFileToJpegB64(file, 1024);
+      const b64 = await _resizeImageFileToJpegB64(file, 640);
       const res = await apiFetch("/api/tg_webapp/face/enroll", {
         method: "POST",
+        timeoutMs: 35000,
         body: JSON.stringify({ username: uname, image_b64: b64 }),
       });
       if (statusEl) {
