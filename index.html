@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>OSINT Studio — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261220c" />
+  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261220d" />
 </head>
 <body>
   <div id="tg-app-shell" class="app-shell">
@@ -441,11 +441,46 @@
             <img id="face-query-preview" class="face-query-preview" alt="Seçilen fotoğraf" />
             <div id="face-detected-strip" class="face-detected-strip"></div>
           </div>
+          <div id="face-angles-bar" class="face-angles-bar hidden mt-sm">
+            <span id="face-angles-count" class="small-txt muted">1/3 açı eklendi</span>
+            <div class="face-angles-actions">
+              <label class="btn-mini face-file-btn">
+                <span>➕ Açı Ekle</span>
+                <input type="file" id="face-input-extra-angle" accept="image/*" class="sr-file-input" />
+              </label>
+              <button type="button" class="btn-mini" id="btn-face-clear-angles">Temizle</button>
+            </div>
+          </div>
+          <div class="face-filter-row mt-sm">
+            <div class="face-chip-group" role="group" aria-label="Arama kapsamı">
+              <button type="button" class="face-filter-chip active" data-face-scope="all">Tüm Arşiv</button>
+              <button type="button" class="face-filter-chip" data-face-scope="social_circle">Sosyal Çevre</button>
+              <button type="button" class="face-filter-chip" data-face-scope="approved">Onaylılar</button>
+            </div>
+            <div class="face-chip-group" role="group" aria-label="Cinsiyet önceliği">
+              <button type="button" class="face-filter-chip active" data-face-gender="soft">Akıllı</button>
+              <button type="button" class="face-filter-chip" data-face-gender="same">Aynı Cinsiyet</button>
+              <button type="button" class="face-filter-chip" data-face-gender="off">Tümü</button>
+            </div>
+          </div>
           <p id="face-search-status" class="muted small-txt mt-sm hidden"></p>
         </div>
 
+        <div class="card hidden" id="face-analysis-card">
+          <div class="row-between">
+            <span class="card-title">🧬 Teknik Yüz Analizi</span>
+            <span id="face-analysis-grade" class="face-tier face-tier-medium">-</span>
+          </div>
+          <div id="face-analysis-grid" class="face-analysis-grid mt-sm"></div>
+          <div id="face-analysis-warnings" class="face-warnings mt-sm hidden"></div>
+        </div>
+
         <div class="card hidden" id="face-results-card">
-          <span class="card-title">🎯 En Yakın Eşleşmeler (Tüm Veritabanı)</span>
+          <div class="row-between">
+            <span class="card-title">🎯 En Yakın Eşleşmeler</span>
+            <span id="face-model-badge" class="small-txt muted"></span>
+          </div>
+          <div id="face-openset-warn" class="face-openset-warn hidden mt-sm"></div>
           <div id="face-results-list" class="stack-list mt-sm"></div>
         </div>
 
@@ -508,6 +543,6 @@
   </div>
 
   <script src="./static/vendor/echarts.min.js" defer></script>
-  <script src="./static/tg_webapp/app.js?v=20261220c" defer></script>
+  <script src="./static/tg_webapp/app.js?v=20261220d" defer></script>
 </body>
 </html>

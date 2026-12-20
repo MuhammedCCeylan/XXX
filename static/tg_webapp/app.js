@@ -2053,6 +2053,10 @@
   /* ------------------------------------------------------------------ */
 
   let _lastFaceQueryBlob = null;
+  let _faceAnglePayloads = [];
+  let _faceScope = "all";
+  let _faceGenderMode = "soft";
+  let _lastSelectedFaceCrop = "";
 
   function _resizeImageFileToJpegBlob(file, maxDim, quality) {
     return new Promise((resolve, reject) => {
@@ -2103,12 +2107,17 @@
     try {
       const res = await apiFetch("/api/tg_webapp/face/stats");
       const st = res.stats || {};
+      const gpuTag = st.provider && st.provider.using_gpu ? "GPU" : "CPU";
       setText(
         "face-stats-text",
-        `İndeksli: ${fmtNum(st.indexed_profiles || 0)} profil (${fmtNum(st.total_samples || 0)} fotoğraf) • ` +
-          `Toplam DB: ${fmtNum(st.total_profiles || 0)} • ` +
-          `SCRFD: ${st.scrfd_ready ? "Hazır" : "Yok"} | ArcFace: ${st.arcface_ready ? "Hazır" : "Yok"}`
+        `İndeksli: ${fmtNum(st.indexed_profiles || 0)} profil (${fmtNum(st.total_samples || 0)} örnek) • ` +
+          `Model: ${st.active_model || "w600k_mbf"} (${gpuTag}) • ` +
+          `SCRFD: ${st.scrfd_ready ? "Hazır" : "Yok"} | ` +
+          `Toplam DB: ${fmtNum(st.total_profiles || 0)}`
       );
+      if ($("face-model-badge") && !$("face-model-badge").textContent) {
+        setText("face-model-badge", st.active_model || "");
+      }
       const uIn = $("face-enroll-username");
       if (uIn && !uIn.value && res.my_username) {
         uIn.value = res.my_username;
@@ -2118,14 +2127,85 @@
     }
   }
 
+  function _renderFaceAnalysis(qa) {
+    const card = $("face-analysis-card");
+    const grid = $("face-analysis-grid");
+    const gradeEl = $("face-analysis-grade");
+    const warnEl = $("face-analysis-warnings");
+    if (!card || !grid) return;
+    if (!qa || Object.keys(qa).length === 0) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+    const qPct = qa.quality_pct !== undefined ? `${qa.quality_pct}%` : "-";
+    const gMap = { yuksek: "high", orta: "medium", dusuk: "low" };
+    if (gradeEl) {
+      gradeEl.className = `face-tier face-tier-${gMap[qa.quality_grade] || "medium"}`;
+      gradeEl.textContent = `Kalite ${qPct}`;
+    }
+    const poseMap = { duz: "Düz", acili: "Açılı", yan_profil: "Yan Profil" };
+    const lightMap = { ideal: "İdeal", karanlik: "Karanlık", asiri_parlak: "Parlak", dusuk_kontrast: "Düşük Kontrast" };
+    const genTxt =
+      qa.pred_gender === "M" ? `Erkek (${Math.round((qa.gender_conf || 0) * 100)}%)` :
+      qa.pred_gender === "F" ? `Kadın (${Math.round((qa.gender_conf || 0) * 100)}%)` : "-";
+    const metrics = [
+      ["Keskinlik (Blur)", `${qa.blur_score !== undefined ? qa.blur_score : "-"}`],
+      ["Poz / Yaw", `${poseMap[qa.pose_label] || "-"} (${qa.yaw_deg_est || 0}°)`],
+      ["Eğim (Roll)", `${qa.roll_deg || 0}°`],
+      ["Işık Durumu", `${lightMap[qa.lighting_label] || "-"}`],
+      ["Yüz Boyutu", `${qa.face_px || 0}px`],
+      ["Şekil / Simetri", `${qa.face_shape_est || "-"} (%${qa.symmetry_score || 0})`],
+      ["Tahmini Yaş / Cinsiyet", `${qa.pred_age || "-"} • ${genTxt}`],
+      ["Göz Bölgesi Risk", `${qa.eye_occlusion_risk || "-"}`],
+    ];
+    grid.innerHTML = "";
+    metrics.forEach(([k, v]) => {
+      const cell = document.createElement("div");
+      cell.className = "face-metric-cell";
+      const kEl = document.createElement("span");
+      kEl.className = "face-metric-k";
+      kEl.textContent = k;
+      const vEl = document.createElement("span");
+      vEl.className = "face-metric-v";
+      vEl.textContent = v;
+      cell.appendChild(kEl);
+      cell.appendChild(vEl);
+      grid.appendChild(cell);
+    });
+    if (warnEl) {
+      const ws = qa.warnings_tr || [];
+      if (ws.length) {
+        warnEl.textContent = "⚠️ " + ws.join(" • ");
+        warnEl.classList.remove("hidden");
+      } else {
+        warnEl.classList.add("hidden");
+      }
+    }
+  }
+
   function _renderFaceMatches(res) {
     const card = $("face-results-card");
     const list = $("face-results-list");
     const strip = $("face-detected-strip");
+    const warnEl = $("face-openset-warn");
+    const modelBadge = $("face-model-badge");
     if (!card || !list) return;
+
+    if (modelBadge) {
+      const ens = res.ensemble_used ? " + Ensemble" : "";
+      const ang = res.angles_used > 1 ? ` · ${res.angles_used} açı` : "";
+      modelBadge.textContent = `${res.model_id || ""}${ens}${ang}`;
+    }
+
+    _renderFaceAnalysis(res.query_analysis || null);
+    _lastSelectedFaceCrop = "";
     if (strip) {
       strip.innerHTML = "";
       (res.faces || []).forEach((f) => {
+        if (f.index === res.selected_face_index && f.crop_b64) {
+          _lastSelectedFaceCrop = f.crop_b64;
+        }
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "face-chip-btn" + (f.index === res.selected_face_index ? " active" : "");
@@ -2139,10 +2219,19 @@
         sp.textContent = `Yüz ${f.index + 1}`;
         btn.appendChild(sp);
         btn.addEventListener("click", () => {
-          if (_lastFaceQueryBlob) runFaceSearchPayload(_lastFaceQueryBlob, f.index);
+          if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, f.index);
         });
         strip.appendChild(btn);
       });
+    }
+
+    if (warnEl) {
+      if (res.match_found === false && res.open_set_warning) {
+        warnEl.textContent = `⚠️ ${res.open_set_warning}`;
+        warnEl.classList.remove("hidden");
+      } else {
+        warnEl.classList.add("hidden");
+      }
     }
 
     list.innerHTML = "";
@@ -2160,22 +2249,35 @@
       const item = document.createElement("div");
       item.className = "face-match-item";
 
+      const pair = document.createElement("div");
+      pair.className = "face-compare-pair";
+      if (_lastSelectedFaceCrop) {
+        const qImg = document.createElement("img");
+        qImg.className = "face-compare-query";
+        qImg.src = _lastSelectedFaceCrop;
+        qImg.alt = "Sorgu";
+        pair.appendChild(qImg);
+      }
       if (m.photo_url) {
         const img = document.createElement("img");
         img.className = "face-match-avatar";
         img.src = mediaUrl(m.photo_url);
         img.alt = `@${m.username}`;
-        item.appendChild(img);
+        pair.appendChild(img);
       }
+      item.appendChild(pair);
 
+      const probPct = m.match_prob_pct !== undefined ? m.match_prob_pct : m.similarity_pct;
       const body = document.createElement("div");
       body.className = "list-item-main";
       const title = document.createElement("div");
       title.className = "list-item-title";
-      title.textContent = `@${m.username} • %${m.similarity_pct}`;
+      title.textContent = `@${m.username} • %${probPct}`;
       const sub = document.createElement("div");
       sub.className = "list-item-sub";
-      sub.textContent = `${m.full_name || "-"} • ${m.status} • ${m.sample_count} foto`;
+      const cosTxt = m.raw_cosine !== undefined ? `cos:${m.raw_cosine}` : "";
+      const zTxt = m.snorm_z !== undefined ? ` z:${m.snorm_z}` : "";
+      sub.textContent = `${m.full_name || "-"} • ${m.sample_count} foto • ${cosTxt}${zTxt}`;
       const bio = document.createElement("div");
       bio.className = "face-match-bio";
       bio.textContent = m.bio || "";
@@ -2186,11 +2288,45 @@
 
       const badge = document.createElement("span");
       badge.className = `face-tier face-tier-${m.confidence || "low"}`;
-      badge.textContent = `%${m.similarity_pct}`;
+      badge.textContent = `%${probPct}`;
       item.appendChild(badge);
 
       const actions = document.createElement("div");
       actions.className = "face-match-actions";
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = "btn-mini btn-confirm-face";
+      confirmBtn.textContent = "✅ Doğru";
+      confirmBtn.addEventListener("click", async () => {
+        if (!_lastFaceQueryBlob) return;
+        try {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "...";
+          let opts;
+          if (_lastFaceQueryBlob.blob && typeof FormData !== "undefined") {
+            const fd = new FormData();
+            fd.append("username", m.username);
+            fd.append("photo", _lastFaceQueryBlob.blob, "confirm.jpg");
+            opts = { method: "POST", timeoutMs: 35000, body: fd };
+          } else {
+            opts = {
+              method: "POST",
+              timeoutMs: 35000,
+              body: JSON.stringify({ username: m.username, image_b64: _lastFaceQueryBlob.previewDataUrl }),
+            };
+          }
+          await apiFetch("/api/tg_webapp/face/confirm_match", opts);
+          confirmBtn.textContent = "Kaydedildi ✓";
+          showToast(`@${m.username} referans olarak eklendi!`);
+          haptic("ok");
+          loadFaceStats();
+        } catch (err) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "✅ Doğru";
+          showToast(err.message, true);
+          haptic("err");
+        }
+      });
       const dosBtn = document.createElement("button");
       dosBtn.type = "button";
       dosBtn.className = "btn-mini";
@@ -2205,6 +2341,7 @@
       igA.target = "_blank";
       igA.rel = "noopener";
       igA.textContent = "IG";
+      actions.appendChild(confirmBtn);
       actions.appendChild(dosBtn);
       actions.appendChild(igA);
       item.appendChild(actions);
@@ -2212,28 +2349,46 @@
     });
   }
 
-  async function runFaceSearchPayload(payload, faceIndex) {
+  function _updateAnglesBar() {
+    const bar = $("face-angles-bar");
+    const cntEl = $("face-angles-count");
+    if (!bar) return;
+    if (_faceAnglePayloads.length > 0) {
+      bar.classList.remove("hidden");
+      if (cntEl) cntEl.textContent = `${_faceAnglePayloads.length}/3 açı yüklendi`;
+    } else {
+      bar.classList.add("hidden");
+    }
+  }
+
+  async function runFaceSearchPayloads(payloads, faceIndex) {
     const statusEl = $("face-search-status");
+    const arr = (payloads || []).slice(0, 3);
+    if (!arr.length) return;
     if (statusEl) {
-      statusEl.textContent = "🔍 Yüz analiz ediliyor ve tüm veritabanı taranıyor...";
+      statusEl.textContent = "🔍 Teknik yüz analizi ve çoklu model araması yapılıyor...";
       statusEl.classList.remove("hidden");
     }
     try {
       let fetchOpts;
-      if (payload && payload.blob && typeof FormData !== "undefined") {
+      if (arr[0] && arr[0].blob && typeof FormData !== "undefined") {
         const fd = new FormData();
-        fd.append("photo", payload.blob, "face.jpg");
+        arr.forEach((p, idx) => fd.append("photos", p.blob, `face_${idx}.jpg`));
         fd.append("face_index", String(faceIndex || 0));
         fd.append("top_k", "5");
-        fetchOpts = { method: "POST", timeoutMs: 35000, body: fd };
+        fd.append("scope", _faceScope);
+        fd.append("gender_mode", _faceGenderMode);
+        fetchOpts = { method: "POST", timeoutMs: 45000, body: fd };
       } else {
         fetchOpts = {
           method: "POST",
-          timeoutMs: 35000,
+          timeoutMs: 45000,
           body: JSON.stringify({
-            image_b64: (payload && payload.previewDataUrl) || "",
+            images_b64: arr.map((p) => (p && p.previewDataUrl) || "").filter(Boolean),
             face_index: faceIndex || 0,
             top_k: 5,
+            scope: _faceScope,
+            gender_mode: _faceGenderMode,
           }),
         };
       }
@@ -2241,8 +2396,9 @@
       _renderFaceMatches(res);
       if (statusEl) {
         const msTxt = res.elapsed_ms !== undefined ? ` · ${res.elapsed_ms} ms` : "";
-        const kbTxt = payload && payload.blob ? ` · ${Math.max(1, Math.round(payload.blob.size / 1024))} KB` : "";
-        statusEl.textContent = `✅ ${res.faces_detected || 1} yüz${msTxt}${kbTxt} · ${(res.matches || []).length} eşleşme.`;
+        const angTxt = res.angles_used > 1 ? ` · ${res.angles_used} açı birleşti` : "";
+        const tag = res.match_found ? "✅ Eşleşme bulundu" : "⚠️ Kesin eşleşme yok";
+        statusEl.textContent = `${tag} · ${res.faces_detected || 1} yüz${angTxt}${msTxt} · ${(res.matches || []).length} aday.`;
       }
       haptic("ok");
     } catch (err) {
@@ -2252,16 +2408,26 @@
     }
   }
 
-  async function handleFaceFileSelected(file) {
+  async function runFaceSearchPayload(payload, faceIndex) {
+    return runFaceSearchPayloads([payload], faceIndex);
+  }
+
+  async function handleFaceFileSelected(file, isExtraAngle) {
     if (!file) return;
     try {
-      const prepared = await _resizeImageFileToJpegBlob(file, 480, 0.75);
-      _lastFaceQueryBlob = prepared;
-      const wrap = $("face-preview-wrap");
-      const prev = $("face-query-preview");
-      if (prev && prepared.previewDataUrl) prev.src = prepared.previewDataUrl;
-      if (wrap) wrap.classList.remove("hidden");
-      await runFaceSearchPayload(prepared, 0);
+      const prepared = await _resizeImageFileToJpegBlob(file, 640, 0.80);
+      if (isExtraAngle && _faceAnglePayloads.length > 0 && _faceAnglePayloads.length < 3) {
+        _faceAnglePayloads.push(prepared);
+      } else {
+        _faceAnglePayloads = [prepared];
+        _lastFaceQueryBlob = prepared;
+        const wrap = $("face-preview-wrap");
+        const prev = $("face-query-preview");
+        if (prev && prepared.previewDataUrl) prev.src = prepared.previewDataUrl;
+        if (wrap) wrap.classList.remove("hidden");
+      }
+      _updateAnglesBar();
+      await runFaceSearchPayloads(_faceAnglePayloads, 0);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -2448,6 +2614,48 @@
           }
         }
       }
+    });
+    const extraAngleInp = $("face-input-extra-angle");
+    if (extraAngleInp) {
+      extraAngleInp.addEventListener("click", () => {
+        state.filePickerUntil = Date.now() + 60000;
+      });
+      extraAngleInp.addEventListener("change", () => {
+        state.filePickerUntil = 0;
+        const f = extraAngleInp.files && extraAngleInp.files[0];
+        extraAngleInp.value = "";
+        if (f) handleFaceFileSelected(f, true);
+      });
+    }
+    const clearAnglesBtn = $("btn-face-clear-angles");
+    if (clearAnglesBtn) {
+      clearAnglesBtn.addEventListener("click", () => {
+        _faceAnglePayloads = [];
+        _lastFaceQueryBlob = null;
+        _updateAnglesBar();
+        const wrap = $("face-preview-wrap");
+        if (wrap) wrap.classList.add("hidden");
+        const ac = $("face-analysis-card");
+        if (ac) ac.classList.add("hidden");
+        const rc = $("face-results-card");
+        if (rc) rc.classList.add("hidden");
+        const stEl = $("face-search-status");
+        if (stEl) stEl.classList.add("hidden");
+      });
+    }
+    document.querySelectorAll("[data-face-scope]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        _faceScope = btn.getAttribute("data-face-scope") || "all";
+        document.querySelectorAll("[data-face-scope]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, 0);
+      });
+    });
+    document.querySelectorAll("[data-face-gender]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        _faceGenderMode = btn.getAttribute("data-face-gender") || "soft";
+        document.querySelectorAll("[data-face-gender]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, 0);
+      });
     });
     const enrollInp = $("face-enroll-input");
     if (enrollInp) {
