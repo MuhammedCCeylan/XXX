@@ -21,7 +21,7 @@
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const TABS = ["kokpit", "deste", "dosya", "radar", "oyun", "ml", "ayar"];
+  const TABS = ["kokpit", "deste", "dosya", "radar", "oyun", "ml", "ayar", "yuz"];
   const TAB_ALIASES = {
     kokpit: "kokpit",
     home: "kokpit",
@@ -40,6 +40,9 @@
     settings: "ayar",
     tunnel: "ayar",
     logs: "ayar",
+    yuz: "yuz",
+    face: "yuz",
+    camera: "yuz",
   };
   const DECISION_EVENT = {
     approve: "triage_approve",
@@ -2024,6 +2027,221 @@
       loadMlGraph();
     } else if (tab === "ayar") {
       loadSettingsAndLogs();
+    } else if (tab === "yuz") {
+      loadFaceStats();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Yüz Tanıma (SCRFD + ArcFace Kamera Arama & Referans Ekleme)         */
+  /* ------------------------------------------------------------------ */
+
+  let _lastFaceQueryB64 = "";
+
+  function _resizeImageFileToJpegB64(file, maxDim) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Fotoğraf okunamadı"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Görsel açılamadı"));
+        img.onload = () => {
+          const cap = maxDim || 1024;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > cap || h > cap) {
+            const sc = Math.min(cap / w, cap / h);
+            w = Math.max(1, Math.round(w * sc));
+            h = Math.max(1, Math.round(h * sc));
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.86));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function loadFaceStats() {
+    try {
+      const res = await apiFetch("/api/tg_webapp/face/stats");
+      const st = res.stats || {};
+      setText(
+        "face-stats-text",
+        `İndeksli: ${fmtNum(st.indexed_profiles || 0)} profil (${fmtNum(st.total_samples || 0)} fotoğraf) • ` +
+          `Toplam DB: ${fmtNum(st.total_profiles || 0)} • ` +
+          `SCRFD: ${st.scrfd_ready ? "Hazır" : "Yok"} | ArcFace: ${st.arcface_ready ? "Hazır" : "Yok"}`
+      );
+      const uIn = $("face-enroll-username");
+      if (uIn && !uIn.value && res.my_username) {
+        uIn.value = res.my_username;
+      }
+    } catch (err) {
+      setText("face-stats-text", err.message || "İndeks bilgisi alınamadı.");
+    }
+  }
+
+  function _renderFaceMatches(res) {
+    const card = $("face-results-card");
+    const list = $("face-results-list");
+    const strip = $("face-detected-strip");
+    if (!card || !list) return;
+    if (strip) {
+      strip.innerHTML = "";
+      (res.faces || []).forEach((f) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "face-chip-btn" + (f.index === res.selected_face_index ? " active" : "");
+        if (f.crop_b64) {
+          const im = document.createElement("img");
+          im.src = f.crop_b64;
+          im.alt = `Yüz ${f.index + 1}`;
+          btn.appendChild(im);
+        }
+        const sp = document.createElement("span");
+        sp.textContent = `Yüz ${f.index + 1}`;
+        btn.appendChild(sp);
+        btn.addEventListener("click", () => {
+          if (_lastFaceQueryB64) runFaceSearchB64(_lastFaceQueryB64, f.index);
+        });
+        strip.appendChild(btn);
+      });
+    }
+
+    list.innerHTML = "";
+    const matches = res.matches || [];
+    card.classList.remove("hidden");
+    if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "muted small-txt";
+      empty.textContent = "Eşleşen yüz bulunamadı.";
+      list.appendChild(empty);
+      return;
+    }
+
+    matches.forEach((m) => {
+      const item = document.createElement("div");
+      item.className = "face-match-item";
+
+      if (m.photo_url) {
+        const img = document.createElement("img");
+        img.className = "face-match-avatar";
+        img.src = mediaUrl(m.photo_url);
+        img.alt = `@${m.username}`;
+        item.appendChild(img);
+      }
+
+      const body = document.createElement("div");
+      body.className = "list-item-main";
+      const title = document.createElement("div");
+      title.className = "list-item-title";
+      title.textContent = `@${m.username} • %${m.similarity_pct}`;
+      const sub = document.createElement("div");
+      sub.className = "list-item-sub";
+      sub.textContent = `${m.full_name || "-"} • ${m.status} • ${m.sample_count} foto`;
+      const bio = document.createElement("div");
+      bio.className = "face-match-bio";
+      bio.textContent = m.bio || "";
+      body.appendChild(title);
+      body.appendChild(sub);
+      if (m.bio) body.appendChild(bio);
+      item.appendChild(body);
+
+      const badge = document.createElement("span");
+      badge.className = `face-tier face-tier-${m.confidence || "low"}`;
+      badge.textContent = `%${m.similarity_pct}`;
+      item.appendChild(badge);
+
+      const actions = document.createElement("div");
+      actions.className = "face-match-actions";
+      const dosBtn = document.createElement("button");
+      dosBtn.type = "button";
+      dosBtn.className = "btn-mini";
+      dosBtn.textContent = "Dosya";
+      dosBtn.addEventListener("click", () => {
+        switchTab("dosya");
+        openDossier(m.username);
+      });
+      const igA = document.createElement("a");
+      igA.className = "btn-mini";
+      igA.href = `https://www.instagram.com/${encodeURIComponent(m.username)}/`;
+      igA.target = "_blank";
+      igA.rel = "noopener";
+      igA.textContent = "IG";
+      actions.appendChild(dosBtn);
+      actions.appendChild(igA);
+      item.appendChild(actions);
+      list.appendChild(item);
+    });
+  }
+
+  async function runFaceSearchB64(b64, faceIndex) {
+    const statusEl = $("face-search-status");
+    if (statusEl) {
+      statusEl.textContent = "🔍 Yüz analiz ediliyor ve tüm veritabanı taranıyor...";
+      statusEl.classList.remove("hidden");
+    }
+    try {
+      const res = await apiFetch("/api/tg_webapp/face/search", {
+        method: "POST",
+        body: JSON.stringify({ image_b64: b64, face_index: faceIndex || 0, top_k: 5 }),
+      });
+      _renderFaceMatches(res);
+      if (statusEl) {
+        statusEl.textContent = `✅ ${res.faces_detected || 1} yüz tespit edildi, en yakın ${(res.matches || []).length} eşleşme listelendi.`;
+      }
+      haptic("ok");
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `⚠️ ${err.message}`;
+      haptic("err");
+      showToast(err.message, true);
+    }
+  }
+
+  async function handleFaceFileSelected(file) {
+    if (!file) return;
+    try {
+      const b64 = await _resizeImageFileToJpegB64(file, 1024);
+      _lastFaceQueryB64 = b64;
+      const wrap = $("face-preview-wrap");
+      const prev = $("face-query-preview");
+      if (prev) prev.src = b64;
+      if (wrap) wrap.classList.remove("hidden");
+      await runFaceSearchB64(b64, 0);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  async function handleFaceEnrollFile(file) {
+    if (!file) return;
+    const uIn = $("face-enroll-username");
+    const statusEl = $("face-enroll-status");
+    const uname = uIn ? uIn.value.trim() : "";
+    if (statusEl) {
+      statusEl.textContent = "⏳ Referans yüz çıkarılıp kaydediliyor...";
+      statusEl.classList.remove("hidden");
+    }
+    try {
+      const b64 = await _resizeImageFileToJpegB64(file, 1024);
+      const res = await apiFetch("/api/tg_webapp/face/enroll", {
+        method: "POST",
+        body: JSON.stringify({ username: uname, image_b64: b64 }),
+      });
+      if (statusEl) {
+        statusEl.textContent = `✅ @${res.username} referans yüzü kaydedildi (${res.detector}, skor: ${res.det_score}). Artık kamerayla test edebilirsin!`;
+      }
+      haptic("ok");
+      loadFaceStats();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `⚠️ ${err.message}`;
+      haptic("err");
+      showToast(err.message, true);
     }
   }
 
@@ -2096,6 +2314,38 @@
 
     const openToolsBtn = $("btn-open-tools");
     if (openToolsBtn) openToolsBtn.addEventListener("click", openTools);
+    const openFaceBtn = $("btn-open-face");
+    if (openFaceBtn) openFaceBtn.addEventListener("click", () => switchTab("yuz"));
+    ["face-input-rear", "face-input-front", "face-input-gallery"].forEach((id) => {
+      const inp = $(id);
+      if (inp) {
+        inp.addEventListener("change", () => {
+          const f = inp.files && inp.files[0];
+          inp.value = "";
+          if (f) handleFaceFileSelected(f);
+        });
+      }
+    });
+    const enrollInp = $("face-enroll-input");
+    if (enrollInp) {
+      enrollInp.addEventListener("change", () => {
+        const f = enrollInp.files && enrollInp.files[0];
+        enrollInp.value = "";
+        if (f) handleFaceEnrollFile(f);
+      });
+    }
+    const reindexBtn = $("btn-face-reindex");
+    if (reindexBtn) {
+      reindexBtn.addEventListener("click", async () => {
+        try {
+          const res = await apiFetch("/api/tg_webapp/face/reindex", { method: "POST" });
+          showToast(res.message || "İndeksleme başlatıldı.");
+          setTimeout(loadFaceStats, 2500);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
     const closeToolsBtn = $("btn-close-tools");
     if (closeToolsBtn) closeToolsBtn.addEventListener("click", closeTools);
     const sheetBackdrop = $("tools-sheet-backdrop");

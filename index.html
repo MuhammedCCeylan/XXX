@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>OSINT Studio — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261217b" />
+  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261220a" />
 </head>
 <body>
   <div id="tg-app-shell" class="app-shell">
@@ -20,6 +20,7 @@
       </div>
       <div class="top-actions">
         <button type="button" class="level-chip" id="top-level-chip" title="Seviye">Lv.1</button>
+        <button type="button" class="icon-btn" id="btn-open-face" aria-label="Yüz Tara" title="Kamera ile Yüz Tara">📷</button>
         <button type="button" class="icon-btn" id="btn-open-tools" aria-label="Araçlar">⚙️</button>
         <button type="button" class="icon-btn" id="btn-global-refresh" aria-label="Yenile">🔄</button>
       </div>
@@ -408,6 +409,54 @@
           <pre id="logs-pre" class="logs-pre">Yükleniyor...</pre>
         </div>
       </section>
+
+      <!-- 8. YÜZ TARA (SCRFD + ArcFace) -->
+      <section id="view-yuz" class="view-pane">
+        <div class="card">
+          <div class="row-between">
+            <span class="card-title">📷 Yüz Tanıma &amp; Eşleştirme</span>
+            <button type="button" class="btn-mini" id="btn-face-reindex">🔄 İndeksi Güncelle</button>
+          </div>
+          <p class="muted small-txt" id="face-stats-text">Yüz indeksi yükleniyor...</p>
+          <div class="face-capture-grid mt-sm">
+            <label class="btn btn-primary face-file-btn">
+              <span>📷 Arka Kamera</span>
+              <input type="file" id="face-input-rear" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <label class="btn btn-info face-file-btn">
+              <span>🤳 Ön Kamera</span>
+              <input type="file" id="face-input-front" accept="image/*" capture="user" class="hidden" />
+            </label>
+            <label class="btn btn-neutral face-file-btn">
+              <span>🖼️ Galeriden</span>
+              <input type="file" id="face-input-gallery" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <div id="face-preview-wrap" class="face-preview-wrap hidden mt-sm">
+            <img id="face-query-preview" class="face-query-preview" alt="Seçilen fotoğraf" />
+            <div id="face-detected-strip" class="face-detected-strip"></div>
+          </div>
+          <p id="face-search-status" class="muted small-txt mt-sm hidden"></p>
+        </div>
+
+        <div class="card hidden" id="face-results-card">
+          <span class="card-title">🎯 En Yakın Eşleşmeler (Tüm Veritabanı)</span>
+          <div id="face-results-list" class="stack-list mt-sm"></div>
+        </div>
+
+        <div class="card">
+          <span class="card-title">👤 Referans Yüz Ekle (Kendi Hesabın / Test)</span>
+          <p class="muted small-txt">Önce kendini ekle, sonra yukarıdan kamera ile çekip eşleşmeyi canlı test et.</p>
+          <div class="search-bar-wrap mt-sm">
+            <input type="text" id="face-enroll-username" class="input-field" placeholder="kullanici_adi" autocomplete="off" />
+            <label class="btn btn-primary face-file-btn" style="flex:0 0 auto; white-space:nowrap;">
+              <span>➕ Yüz Kaydet</span>
+              <input type="file" id="face-enroll-input" accept="image/*" capture="user" class="hidden" />
+            </label>
+          </div>
+          <p id="face-enroll-status" class="muted small-txt hidden"></p>
+        </div>
+      </section>
     </main>
 
     <!-- ARAÇLAR BOTTOM SHEET -->
@@ -416,6 +465,7 @@
         <div class="sheet-handle"></div>
         <div class="sheet-title">🧰 Araçlar</div>
         <div class="sheet-grid">
+          <button type="button" class="sheet-item" data-open-view="yuz"><span class="sheet-ico">📷</span><span>Yüz Tara</span></button>
           <button type="button" class="sheet-item" data-open-view="ml"><span class="sheet-ico">🧠</span><span>ML &amp; Graf</span></button>
           <button type="button" class="sheet-item" data-open-view="ayar"><span class="sheet-ico">⚙️</span><span>Ayarlar</span></button>
           <button type="button" class="sheet-item" data-open-view="ayar" data-scroll="tunnel-card"><span class="sheet-ico">🌐</span><span>Tünel</span></button>
@@ -453,6 +503,6 @@
   </div>
 
   <script src="./static/vendor/echarts.min.js" defer></script>
-  <script src="./static/tg_webapp/app.js?v=20261217b" defer></script>
+  <script src="./static/tg_webapp/app.js?v=20261220a" defer></script>
 </body>
 </html>
