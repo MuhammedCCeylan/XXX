@@ -267,7 +267,8 @@
     if (tg && tg.initData) {
       headers["X-Telegram-Init-Data"] = tg.initData;
     }
-    if (options.body && !headers["Content-Type"]) {
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+    if (options.body && !isFormData && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
     }
     options.headers = headers;
@@ -2051,9 +2052,9 @@
   /* Yüz Tanıma (SCRFD + ArcFace Kamera Arama & Referans Ekleme)         */
   /* ------------------------------------------------------------------ */
 
-  let _lastFaceQueryB64 = "";
+  let _lastFaceQueryBlob = null;
 
-  function _resizeImageFileToJpegB64(file, maxDim) {
+  function _resizeImageFileToJpegBlob(file, maxDim, quality) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error("Fotoğraf okunamadı"));
@@ -2061,7 +2062,8 @@
         const img = new Image();
         img.onerror = () => reject(new Error("Görsel açılamadı"));
         img.onload = () => {
-          const cap = maxDim || 640;
+          const cap = maxDim || 480;
+          const q = typeof quality === "number" ? quality : 0.75;
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
           if (w > cap || h > cap) {
@@ -2074,7 +2076,22 @@
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL("image/jpeg", 0.78));
+          const previewDataUrl = canvas.toDataURL("image/jpeg", q);
+          if (typeof canvas.toBlob === "function") {
+            canvas.toBlob(
+              (blob) => {
+                if (blob) {
+                  resolve({ blob, previewDataUrl });
+                } else {
+                  resolve({ blob: null, previewDataUrl });
+                }
+              },
+              "image/jpeg",
+              q
+            );
+          } else {
+            resolve({ blob: null, previewDataUrl });
+          }
         };
         img.src = reader.result;
       };
@@ -2122,7 +2139,7 @@
         sp.textContent = `Yüz ${f.index + 1}`;
         btn.appendChild(sp);
         btn.addEventListener("click", () => {
-          if (_lastFaceQueryB64) runFaceSearchB64(_lastFaceQueryB64, f.index);
+          if (_lastFaceQueryBlob) runFaceSearchPayload(_lastFaceQueryBlob, f.index);
         });
         strip.appendChild(btn);
       });
@@ -2195,22 +2212,37 @@
     });
   }
 
-  async function runFaceSearchB64(b64, faceIndex) {
+  async function runFaceSearchPayload(payload, faceIndex) {
     const statusEl = $("face-search-status");
     if (statusEl) {
       statusEl.textContent = "🔍 Yüz analiz ediliyor ve tüm veritabanı taranıyor...";
       statusEl.classList.remove("hidden");
     }
     try {
-      const res = await apiFetch("/api/tg_webapp/face/search", {
-        method: "POST",
-        timeoutMs: 35000,
-        body: JSON.stringify({ image_b64: b64, face_index: faceIndex || 0, top_k: 5 }),
-      });
+      let fetchOpts;
+      if (payload && payload.blob && typeof FormData !== "undefined") {
+        const fd = new FormData();
+        fd.append("photo", payload.blob, "face.jpg");
+        fd.append("face_index", String(faceIndex || 0));
+        fd.append("top_k", "5");
+        fetchOpts = { method: "POST", timeoutMs: 35000, body: fd };
+      } else {
+        fetchOpts = {
+          method: "POST",
+          timeoutMs: 35000,
+          body: JSON.stringify({
+            image_b64: (payload && payload.previewDataUrl) || "",
+            face_index: faceIndex || 0,
+            top_k: 5,
+          }),
+        };
+      }
+      const res = await apiFetch("/api/tg_webapp/face/search", fetchOpts);
       _renderFaceMatches(res);
       if (statusEl) {
         const msTxt = res.elapsed_ms !== undefined ? ` · ${res.elapsed_ms} ms` : "";
-        statusEl.textContent = `✅ ${res.faces_detected || 1} yüz${msTxt} · ${(res.matches || []).length} eşleşme.`;
+        const kbTxt = payload && payload.blob ? ` · ${Math.max(1, Math.round(payload.blob.size / 1024))} KB` : "";
+        statusEl.textContent = `✅ ${res.faces_detected || 1} yüz${msTxt}${kbTxt} · ${(res.matches || []).length} eşleşme.`;
       }
       haptic("ok");
     } catch (err) {
@@ -2223,13 +2255,13 @@
   async function handleFaceFileSelected(file) {
     if (!file) return;
     try {
-      const b64 = await _resizeImageFileToJpegB64(file, 640);
-      _lastFaceQueryB64 = b64;
+      const prepared = await _resizeImageFileToJpegBlob(file, 480, 0.75);
+      _lastFaceQueryBlob = prepared;
       const wrap = $("face-preview-wrap");
       const prev = $("face-query-preview");
-      if (prev) prev.src = b64;
+      if (prev && prepared.previewDataUrl) prev.src = prepared.previewDataUrl;
       if (wrap) wrap.classList.remove("hidden");
-      await runFaceSearchB64(b64, 0);
+      await runFaceSearchPayload(prepared, 0);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -2245,12 +2277,21 @@
       statusEl.classList.remove("hidden");
     }
     try {
-      const b64 = await _resizeImageFileToJpegB64(file, 640);
-      const res = await apiFetch("/api/tg_webapp/face/enroll", {
-        method: "POST",
-        timeoutMs: 35000,
-        body: JSON.stringify({ username: uname, image_b64: b64 }),
-      });
+      const prepared = await _resizeImageFileToJpegBlob(file, 480, 0.78);
+      let fetchOpts;
+      if (prepared && prepared.blob && typeof FormData !== "undefined") {
+        const fd = new FormData();
+        fd.append("username", uname);
+        fd.append("photo", prepared.blob, "ref.jpg");
+        fetchOpts = { method: "POST", timeoutMs: 35000, body: fd };
+      } else {
+        fetchOpts = {
+          method: "POST",
+          timeoutMs: 35000,
+          body: JSON.stringify({ username: uname, image_b64: prepared.previewDataUrl }),
+        };
+      }
+      const res = await apiFetch("/api/tg_webapp/face/enroll", fetchOpts);
       if (statusEl) {
         statusEl.textContent = `✅ @${res.username} referans yüzü kaydedildi (${res.detector}, skor: ${res.det_score}). Artık kamerayla test edebilirsin!`;
       }
