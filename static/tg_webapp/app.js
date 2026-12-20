@@ -2058,6 +2058,282 @@
   let _faceGenderMode = "soft";
   let _faceDeepMode = false;
   let _lastSelectedFaceCrop = "";
+  let _tgFaceMatrixCtrl = null;
+
+  function _createFaceMatrixController(canvas) {
+    const ASCII_RAMP = " .:-=+*#%@";
+    const GLITCH_POOL = "@#MW8X$%*+=:01";
+    let rafId = 0;
+    let activeToken = 0;
+    let lastGrid = null;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function stop() {
+      activeToken += 1;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function _loadImg(src, useCors) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const im = new Image();
+        if (useCors && !src.startsWith("data:") && !src.startsWith("blob:")) {
+          im.crossOrigin = "anonymous";
+        }
+        im.onload = () => resolve(im);
+        im.onerror = () => resolve(null);
+        im.src = src;
+      });
+    }
+
+    function _sampleGrid(img, cols, rows) {
+      const off = document.createElement("canvas");
+      off.width = cols;
+      off.height = rows;
+      const octx = off.getContext("2d", { willReadFrequently: true });
+      if (!octx) return null;
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const targetAspect = (cols * 0.55) / rows;
+      const imgAspect = iw / ih;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      if (imgAspect > targetAspect) {
+        sw = ih * targetAspect;
+        sx = (iw - sw) * 0.5;
+      } else {
+        sh = iw / targetAspect;
+        sy = (ih - sh) * 0.5;
+      }
+      octx.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
+      let data;
+      try {
+        data = octx.getImageData(0, 0, cols, rows).data;
+      } catch (_) {
+        return null;
+      }
+      const chars = new Array(cols * rows);
+      const luma = new Uint8Array(cols * rows);
+      const rLen = ASCII_RAMP.length;
+      for (let i = 0; i < cols * rows; i++) {
+        const p = i * 4;
+        const y = Math.min(255, Math.max(0, Math.round(0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2])));
+        luma[i] = y;
+        chars[i] = ASCII_RAMP[Math.min(rLen - 1, Math.floor((y * rLen) / 256))];
+      }
+      return { cols, rows, chars, luma, img, sx, sy, sw, sh };
+    }
+
+    function _drawBrackets(ctx, w, h, color) {
+      const b = 16;
+      const pad = 7;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + b); ctx.lineTo(pad, pad); ctx.lineTo(pad + b, pad);
+      ctx.moveTo(w - pad - b, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + b);
+      ctx.moveTo(pad, h - pad - b); ctx.lineTo(pad, h - pad); ctx.lineTo(pad + b, h - pad);
+      ctx.moveTo(w - pad - b, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - b);
+      ctx.stroke();
+    }
+
+    function _drawHud(ctx, w, h, text, color) {
+      if (!text) return;
+      ctx.save();
+      ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      const tw = ctx.measureText(text).width;
+      const pw = Math.min(w - 14, tw + 14);
+      const ph = 18;
+      const px = Math.round((w - pw) * 0.5);
+      const py = h - ph - 8;
+      ctx.fillStyle = "rgba(4, 10, 7, 0.84)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 5);
+      else ctx.rect(px, py, pw, ph);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, w * 0.5, py + ph * 0.5 + 0.5, pw - 8);
+      ctx.restore();
+    }
+
+    function _drawAscii(ctx, grid, w, h, beamY, rgbStr, jitter, clipTopPx) {
+      const cellW = w / grid.cols;
+      const cellH = h / grid.rows;
+      const fs = Math.max(6, Math.floor(cellH * 1.15));
+      ctx.font = `700 ${fs}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      const startRow = Math.max(0, Math.floor((clipTopPx || 0) / cellH));
+      for (let r = startRow; r < grid.rows; r++) {
+        const py = r * cellH;
+        const near = Math.abs(py - beamY) < cellH * 2.2;
+        for (let c = 0; c < grid.cols; c++) {
+          const idx = r * grid.cols + c;
+          const yv = grid.luma[idx];
+          if (yv < 18 && !near) continue;
+          let ch = grid.chars[idx];
+          if (near && Math.random() < 0.45) ch = GLITCH_POOL[(Math.random() * GLITCH_POOL.length) | 0];
+          else if (jitter > 0 && Math.random() < jitter) ch = GLITCH_POOL[(Math.random() * GLITCH_POOL.length) | 0];
+          if (ch === " ") continue;
+          const a = near ? Math.min(1, 0.55 + (yv / 255) * 0.45) : Math.min(0.95, 0.22 + (yv / 255) * 0.75);
+          ctx.fillStyle = near ? `rgba(210, 255, 228, ${a.toFixed(2)})` : `rgba(${rgbStr}, ${a.toFixed(2)})`;
+          ctx.fillText(ch, c * cellW, py);
+        }
+      }
+    }
+
+    function _prep(w, h) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = Math.max(120, Math.round(w || 220));
+      const ch = Math.max(120, Math.round(h || 220));
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, cw, ch };
+    }
+
+    async function startScan(imgSrc, hudText) {
+      stop();
+      const tok = activeToken;
+      canvas.classList.remove("hidden");
+      canvas.style.opacity = "1";
+      const { ctx, cw, ch } = _prep(220, 220);
+      if (!ctx) return;
+      const im = await _loadImg(imgSrc, true);
+      if (tok !== activeToken) return;
+      const grid = im ? _sampleGrid(im, 46, 34) : null;
+      lastGrid = grid;
+      const t0 = performance.now();
+      function tick(now) {
+        if (tok !== activeToken) return;
+        const beamY = (0.5 - 0.5 * Math.cos(((now - t0) / 1000) * 3.2)) * ch;
+        ctx.fillStyle = "#040a07";
+        ctx.fillRect(0, 0, cw, ch);
+        if (grid) {
+          ctx.save();
+          ctx.globalAlpha = 0.14;
+          ctx.drawImage(grid.img, grid.sx, grid.sy, grid.sw, grid.sh, 0, 0, cw, ch);
+          ctx.restore();
+          _drawAscii(ctx, grid, cw, ch, beamY, "0, 255, 102", reducedMotion ? 0 : 0.055, 0);
+        }
+        const g = ctx.createLinearGradient(0, Math.max(0, beamY - 22), 0, Math.min(ch, beamY + 14));
+        g.addColorStop(0, "rgba(0, 255, 102, 0)");
+        g.addColorStop(0.65, "rgba(0, 255, 102, 0.28)");
+        g.addColorStop(0.85, "rgba(180, 255, 212, 0.92)");
+        g.addColorStop(1, "rgba(0, 255, 102, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, Math.max(0, beamY - 22), cw, 36);
+        _drawBrackets(ctx, cw, ch, "#00ff66");
+        _drawHud(ctx, cw, ch, hudText || "DECRYPTING · SCRFD + R50 + R100", "#34d399");
+        if (!reducedMotion) rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    async function revealResult(matchImgSrc, matched, label) {
+      stop();
+      const tok = activeToken;
+      canvas.classList.remove("hidden");
+      canvas.style.opacity = "1";
+      const { ctx, cw, ch } = _prep(220, 220);
+      if (!ctx) return;
+      const accentHex = matched ? "#10b981" : "#f59e0b";
+      const accentRgb = matched ? "16, 255, 128" : "245, 158, 11";
+      const dur = reducedMotion ? 220 : 680;
+      let mImg = null;
+      let mGrid = null;
+      if (matched && matchImgSrc) {
+        mImg = await _loadImg(matchImgSrc, true);
+        if (!mImg) mImg = await _loadImg(matchImgSrc, false);
+        if (tok !== activeToken) return;
+        if (mImg) mGrid = _sampleGrid(mImg, 46, 34);
+      }
+      const grid = mGrid || lastGrid;
+      const t0 = performance.now();
+      function tick(now) {
+        if (tok !== activeToken) return;
+        const p = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const wipeY = ease * ch;
+        ctx.fillStyle = "#040a07";
+        ctx.fillRect(0, 0, cw, ch);
+        if (matched && mImg) {
+          const iw = mImg.naturalWidth || mImg.width || 1;
+          const ih = mImg.naturalHeight || mImg.height || 1;
+          const ta = cw / ch;
+          const ia = iw / ih;
+          let sx = 0, sy = 0, sw = iw, sh = ih;
+          if (ia > ta) { sw = ih * ta; sx = (iw - sw) * 0.5; }
+          else { sh = iw / ta; sy = (ih - sh) * 0.5; }
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, cw, wipeY);
+          ctx.clip();
+          ctx.drawImage(mImg, sx, sy, sw, sh, 0, 0, cw, ch);
+          ctx.restore();
+        } else if (grid) {
+          ctx.save();
+          ctx.globalAlpha = 0.22 + 0.55 * ease;
+          ctx.drawImage(grid.img, grid.sx, grid.sy, grid.sw, grid.sh, 0, 0, cw, ch);
+          ctx.restore();
+        }
+        if (grid && wipeY < ch - 2) {
+          _drawAscii(ctx, grid, cw, ch, wipeY, accentRgb, 0.14, wipeY);
+        }
+        if (p < 0.98) {
+          const g = ctx.createLinearGradient(0, Math.max(0, wipeY - 14), 0, Math.min(ch, wipeY + 14));
+          g.addColorStop(0, `rgba(${accentRgb}, 0)`);
+          g.addColorStop(0.5, "rgba(220, 255, 235, 0.95)");
+          g.addColorStop(1, `rgba(${accentRgb}, 0)`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, Math.max(0, wipeY - 14), cw, 28);
+        }
+        _drawBrackets(ctx, cw, ch, accentHex);
+        _drawHud(ctx, cw, ch, label || (matched ? "IDENTITY LOCKED" : "NO DB MATCH"), accentHex);
+        if (p < 1) rafId = requestAnimationFrame(tick);
+        else {
+          rafId = 0;
+          if (!matched) {
+            setTimeout(() => {
+              if (tok === activeToken) {
+                canvas.style.opacity = "0";
+                setTimeout(() => {
+                  if (tok === activeToken) canvas.classList.add("hidden");
+                }, 320);
+              }
+            }, 900);
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function hide() {
+      stop();
+      canvas.classList.add("hidden");
+    }
+
+    return { startScan, revealResult, stop, hide };
+  }
+
+  function _getTgFaceMatrixCtrl() {
+    if (_tgFaceMatrixCtrl) return _tgFaceMatrixCtrl;
+    const c = $("face-matrix-canvas");
+    if (!c) return null;
+    _tgFaceMatrixCtrl = _createFaceMatrixController(c);
+    return _tgFaceMatrixCtrl;
+  }
 
   function _resizeImageFileToJpegBlob(file, maxDim, quality) {
     return new Promise((resolve, reject) => {
@@ -2247,9 +2523,9 @@
       return;
     }
 
-    matches.forEach((m) => {
+    matches.forEach((m, idx) => {
       const item = document.createElement("div");
-      item.className = "face-match-item";
+      item.className = "face-match-item" + (idx === 0 && res.match_found ? " is-top-locked" : "");
 
       const pair = document.createElement("div");
       pair.className = "face-compare-pair";
@@ -2402,8 +2678,13 @@
     const arr = (payloads || []).slice(0, 3);
     if (!arr.length) return;
     if (statusEl) {
-      statusEl.textContent = "🔍 Teknik yüz analizi ve çoklu model araması yapılıyor...";
+      statusEl.textContent = "🔍 Matrix ASCII tarama + çoklu model eşleştirmesi yapılıyor...";
       statusEl.classList.remove("hidden");
+    }
+    const fx = _getTgFaceMatrixCtrl();
+    const scanSrc = (arr[0] && arr[0].previewDataUrl) || ($("face-query-preview") && $("face-query-preview").src) || "";
+    if (fx && scanSrc) {
+      fx.startScan(scanSrc, _faceDeepMode ? "DEEP DECRYPT · R50 + R100" : "DECRYPTING · SCRFD + R50 + R100");
     }
     try {
       let fetchOpts;
@@ -2432,6 +2713,16 @@
       }
       const res = await apiFetch("/api/tg_webapp/face/search", fetchOpts);
       _renderFaceMatches(res);
+      if (fx) {
+        const top = (res.matches || [])[0] || null;
+        const matched = Boolean(res.match_found && top);
+        const topPct = top ? (top.match_prob_pct !== undefined ? top.match_prob_pct : top.similarity_pct) : 0;
+        fx.revealResult(
+          matched && top.photo_url ? mediaUrl(top.photo_url) : "",
+          matched,
+          matched ? `LOCKED · @${top.username} (%${topPct})` : "NO VERIFIED MATCH"
+        );
+      }
       if (statusEl) {
         const msTxt = res.elapsed_ms !== undefined ? ` · ${res.elapsed_ms} ms` : "";
         const angTxt = res.angles_used > 1 ? ` · ${res.angles_used} açı birleşti` : "";
@@ -2440,6 +2731,7 @@
       }
       haptic("ok");
     } catch (err) {
+      if (fx) fx.hide();
       if (statusEl) statusEl.textContent = `⚠️ ${err.message}`;
       haptic("err");
       showToast(err.message, true);
@@ -2668,6 +2960,8 @@
     const clearAnglesBtn = $("btn-face-clear-angles");
     if (clearAnglesBtn) {
       clearAnglesBtn.addEventListener("click", () => {
+        const fx = _getTgFaceMatrixCtrl();
+        if (fx) fx.hide();
         _faceAnglePayloads = [];
         _lastFaceQueryBlob = null;
         _updateAnglesBar();
