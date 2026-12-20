@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>OSINT Studio — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261220b" />
+  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261220c" />
 </head>
 <body>
   <div id="tg-app-shell" class="app-shell">
@@ -421,17 +421,22 @@
           <div class="face-capture-grid mt-sm">
             <label class="btn btn-primary face-file-btn">
               <span>📷 Arka Kamera</span>
-              <input type="file" id="face-input-rear" accept="image/*" capture="environment" class="hidden" />
+              <input type="file" id="face-input-rear" accept="image/*" capture="environment" class="sr-file-input" />
             </label>
             <label class="btn btn-info face-file-btn">
               <span>🤳 Ön Kamera</span>
-              <input type="file" id="face-input-front" accept="image/*" capture="user" class="hidden" />
+              <input type="file" id="face-input-front" accept="image/*" capture="user" class="sr-file-input" />
             </label>
             <label class="btn btn-neutral face-file-btn">
               <span>🖼️ Galeriden</span>
-              <input type="file" id="face-input-gallery" accept="image/*" class="hidden" />
+              <input type="file" id="face-input-gallery" accept="image/*" class="sr-file-input" />
             </label>
           </div>
+          <div class="face-alt-row">
+            <button type="button" class="btn btn-neutral" id="btn-face-paste">📋 Panodan Ara</button>
+            <button type="button" class="btn btn-neutral" id="btn-face-via-chat">💬 Sohbetten /yuz</button>
+          </div>
+          <p class="muted small-txt mt-sm">iPhone Face ID kilitli galeride kapanma olursa fotoğrafı kopyalayıp <b>Panodan Ara</b> de veya <b>Sohbetten /yuz</b> ile ataçtan (📎) gönder.</p>
           <div id="face-preview-wrap" class="face-preview-wrap hidden mt-sm">
             <img id="face-query-preview" class="face-query-preview" alt="Seçilen fotoğraf" />
             <div id="face-detected-strip" class="face-detected-strip"></div>
@@ -451,7 +456,7 @@
             <input type="text" id="face-enroll-username" class="input-field" placeholder="kullanici_adi" autocomplete="off" />
             <label class="btn btn-primary face-file-btn" style="flex:0 0 auto; white-space:nowrap;">
               <span>➕ Yüz Kaydet</span>
-              <input type="file" id="face-enroll-input" accept="image/*" capture="user" class="hidden" />
+              <input type="file" id="face-enroll-input" accept="image/*" capture="user" class="sr-file-input" />
             </label>
           </div>
           <p id="face-enroll-status" class="muted small-txt hidden"></p>
@@ -503,6 +508,6 @@
   </div>
 
   <script src="./static/vendor/echarts.min.js" defer></script>
-  <script src="./static/tg_webapp/app.js?v=20261220b" defer></script>
+  <script src="./static/tg_webapp/app.js?v=20261220c" defer></script>
 </body>
 </html>

@@ -92,6 +92,7 @@
     trendsData: null,
     liveAutoTimer: null,
     liveShotUrl: null,
+    filePickerUntil: 0,
   };
 
   let trendsChart = null;
@@ -2333,19 +2334,87 @@
     if (openToolsBtn) openToolsBtn.addEventListener("click", openTools);
     const openFaceBtn = $("btn-open-face");
     if (openFaceBtn) openFaceBtn.addEventListener("click", () => switchTab("yuz"));
+    document.querySelectorAll(".face-file-btn").forEach((lbl) => {
+      lbl.addEventListener("click", () => {
+        state.filePickerUntil = Date.now() + 60000;
+      });
+    });
     ["face-input-rear", "face-input-front", "face-input-gallery"].forEach((id) => {
       const inp = $(id);
       if (inp) {
+        inp.addEventListener("click", () => {
+          state.filePickerUntil = Date.now() + 60000;
+        });
         inp.addEventListener("change", () => {
+          state.filePickerUntil = 0;
           const f = inp.files && inp.files[0];
           inp.value = "";
           if (f) handleFaceFileSelected(f);
         });
       }
     });
+    const pasteBtn = $("btn-face-paste");
+    if (pasteBtn) {
+      pasteBtn.addEventListener("click", async () => {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.read === "function") {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              const imgType = (item.types || []).find((t) => t.startsWith("image/"));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                if (blob) {
+                  await handleFaceFileSelected(blob);
+                  return;
+                }
+              }
+            }
+            showToast("Panoda fotoğraf bulunamadı. Önce Fotoğraflar'da Kopyala yap.", true);
+            return;
+          }
+        } catch (_) {
+          /* Safari/WebView permission fallback */
+        }
+        showToast("Fotoğrafı kopyalayıp ekrana yapıştır veya Sohbetten /yuz kullan.");
+      });
+    }
+    const viaChatBtn = $("btn-face-via-chat");
+    if (viaChatBtn) {
+      viaChatBtn.addEventListener("click", () => {
+        showToast("Sohbette 📎 ataçtan fotoğraf seçip açıklamaya /yuz yaz!");
+        if (tg && typeof tg.close === "function") {
+          setTimeout(() => {
+            try {
+              tg.close();
+            } catch (_) {
+              /* noop */
+            }
+          }, 900);
+        }
+      });
+    }
+    window.addEventListener("paste", (ev) => {
+      if (state.activeTab !== "yuz") return;
+      const items = (ev.clipboardData && ev.clipboardData.items) || [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it && it.type && it.type.startsWith("image/")) {
+          const blob = it.getAsFile();
+          if (blob) {
+            ev.preventDefault();
+            handleFaceFileSelected(blob);
+            return;
+          }
+        }
+      }
+    });
     const enrollInp = $("face-enroll-input");
     if (enrollInp) {
+      enrollInp.addEventListener("click", () => {
+        state.filePickerUntil = Date.now() + 60000;
+      });
       enrollInp.addEventListener("change", () => {
+        state.filePickerUntil = 0;
         const f = enrollInp.files && enrollInp.files[0];
         enrollInp.value = "";
         if (f) handleFaceEnrollFile(f);
@@ -2549,6 +2618,8 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible" || !state.bootstrapped) return;
+      // Avoid dismissing iOS WKWebView PHPicker when returning from Face ID auth
+      if (state.filePickerUntil && Date.now() < state.filePickerUntil) return;
       recordDailyVisit();
       refreshCurrentTab();
     });
