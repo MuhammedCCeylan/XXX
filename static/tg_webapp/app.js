@@ -2062,14 +2062,20 @@
 
   function _createFaceMatrixController(canvas) {
     const ASCII_RAMP = " .:-=+*#%@";
-    const GLITCH_POOL = "@#MW8X$%*+=:01";
+    const GLITCH_POOL = "01@#MWX$%*+";
     let rafId = 0;
     let activeToken = 0;
     let lastGrid = null;
+    let lastBox = { cw: 240, ch: 280 };
     const reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function _setImgHidden(hidden) {
+      const prev = $("face-query-preview");
+      if (prev) prev.classList.toggle("fx-hidden", Boolean(hidden));
+    }
 
     function stop() {
       activeToken += 1;
@@ -2092,25 +2098,28 @@
       });
     }
 
-    function _sampleGrid(img, cols, rows) {
+    function _fitBox(img, maxW, maxH) {
+      const iw = (img && (img.naturalWidth || img.width)) || 1;
+      const ih = (img && (img.naturalHeight || img.height)) || 1;
+      const scale = Math.min(maxW / iw, maxH / ih);
+      return {
+        cw: Math.max(130, Math.round(iw * scale)),
+        ch: Math.max(130, Math.round(ih * scale)),
+        iw,
+        ih,
+      };
+    }
+
+    function _sampleGrid(img, cw, ch) {
+      const cols = Math.max(42, Math.min(72, Math.round(cw / 4.2)));
+      const rows = Math.max(28, Math.min(62, Math.round(ch / 6.8)));
       const off = document.createElement("canvas");
       off.width = cols;
       off.height = rows;
       const octx = off.getContext("2d", { willReadFrequently: true });
       if (!octx) return null;
-      const iw = img.naturalWidth || img.width || 1;
-      const ih = img.naturalHeight || img.height || 1;
-      const targetAspect = (cols * 0.55) / rows;
-      const imgAspect = iw / ih;
-      let sx = 0, sy = 0, sw = iw, sh = ih;
-      if (imgAspect > targetAspect) {
-        sw = ih * targetAspect;
-        sx = (iw - sw) * 0.5;
-      } else {
-        sh = iw / targetAspect;
-        sy = (ih - sh) * 0.5;
-      }
-      octx.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
+      // True natural aspect ratio — zero squishing!
+      octx.drawImage(img, 0, 0, cols, rows);
       let data;
       try {
         data = octx.getImageData(0, 0, cols, rows).data;
@@ -2123,16 +2132,47 @@
       for (let i = 0; i < cols * rows; i++) {
         const p = i * 4;
         const y = Math.min(255, Math.max(0, Math.round(0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2])));
-        luma[i] = y;
-        chars[i] = ASCII_RAMP[Math.min(rLen - 1, Math.floor((y * rLen) / 256))];
+        const boosted = Math.min(255, Math.max(0, Math.round((y - 20) * 1.18)));
+        luma[i] = boosted;
+        chars[i] = ASCII_RAMP[Math.min(rLen - 1, Math.floor((boosted * rLen) / 256))];
       }
-      return { cols, rows, chars, luma, img, sx, sy, sw, sh };
+      return { cols, rows, chars, luma, img };
     }
 
-    function _drawBrackets(ctx, w, h, color) {
+    function _drawSpyOverlay(ctx, w, h, elapsedSec, rgbStr, hexCol) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(${rgbStr}, 0.065)`;
+      ctx.lineWidth = 1;
+      const step = 28;
+      ctx.beginPath();
+      for (let x = step; x < w; x += step) {
+        ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h);
+      }
+      for (let y = step; y < h; y += step) {
+        ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5);
+      }
+      ctx.stroke();
+
+      const cx = w * 0.5;
+      const cy = h * 0.42;
+      const pulse = 1 + 0.05 * Math.sin(elapsedSec * 5.0);
+      const rx = Math.min(w, h) * 0.24 * pulse;
+      const ry = rx * 1.12;
+      const tk = 10;
+      ctx.strokeStyle = `rgba(${rgbStr}, 0.55)`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy - ry + tk); ctx.lineTo(cx - rx, cy - ry); ctx.lineTo(cx - rx + tk, cy - ry);
+      ctx.moveTo(cx + rx - tk, cy - ry); ctx.lineTo(cx + rx, cy - ry); ctx.lineTo(cx + rx, cy - ry + tk);
+      ctx.moveTo(cx - rx, cy + ry - tk); ctx.lineTo(cx - rx, cy + ry); ctx.lineTo(cx - rx + tk, cy + ry);
+      ctx.moveTo(cx + rx - tk, cy + ry); ctx.lineTo(cx + rx, cy + ry); ctx.lineTo(cx + rx, cy + ry - tk);
+      ctx.moveTo(cx - 5, cy); ctx.lineTo(cx + 5, cy);
+      ctx.moveTo(cx, cy - 5); ctx.lineTo(cx, cy + 5);
+      ctx.stroke();
+
       const b = 16;
       const pad = 7;
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = hexCol;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(pad, pad + b); ctx.lineTo(pad, pad); ctx.lineTo(pad + b, pad);
@@ -2140,6 +2180,21 @@
       ctx.moveTo(pad, h - pad - b); ctx.lineTo(pad, h - pad); ctx.lineTo(pad + b, h - pad);
       ctx.moveTo(w - pad - b, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - b);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    function _drawTopTelemetry(ctx, w, leftTxt, rightTxt, color) {
+      ctx.save();
+      ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.fillStyle = "rgba(4, 10, 7, 0.72)";
+      ctx.fillRect(10, 10, w - 20, 15);
+      ctx.fillStyle = color;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillText(leftTxt, 14, 17.5);
+      ctx.textAlign = "right";
+      ctx.fillText(rightTxt, w - 14, 17.5);
+      ctx.restore();
     }
 
     function _drawHud(ctx, w, h, text, color) {
@@ -2147,11 +2202,11 @@
       ctx.save();
       ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
       const tw = ctx.measureText(text).width;
-      const pw = Math.min(w - 14, tw + 14);
-      const ph = 18;
+      const pw = Math.min(w - 14, tw + 16);
+      const ph = 20;
       const px = Math.round((w - pw) * 0.5);
-      const py = h - ph - 8;
-      ctx.fillStyle = "rgba(4, 10, 7, 0.84)";
+      const py = h - ph - 9;
+      ctx.fillStyle = "rgba(4, 10, 7, 0.86)";
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -2162,31 +2217,31 @@
       ctx.fillStyle = color;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(text, w * 0.5, py + ph * 0.5 + 0.5, pw - 8);
+      ctx.fillText(text, w * 0.5, py + ph * 0.5 + 0.5, pw - 10);
       ctx.restore();
     }
 
     function _drawAscii(ctx, grid, w, h, beamY, rgbStr, jitter, clipTopPx) {
       const cellW = w / grid.cols;
       const cellH = h / grid.rows;
-      const fs = Math.max(6, Math.floor(cellH * 1.15));
+      const fs = Math.max(6, Math.round(cellH * 1.12));
       ctx.font = `700 ${fs}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       ctx.textBaseline = "top";
       ctx.textAlign = "left";
       const startRow = Math.max(0, Math.floor((clipTopPx || 0) / cellH));
       for (let r = startRow; r < grid.rows; r++) {
         const py = r * cellH;
-        const near = Math.abs(py - beamY) < cellH * 2.2;
+        const near = Math.abs(py - beamY) < cellH * 2.4;
         for (let c = 0; c < grid.cols; c++) {
           const idx = r * grid.cols + c;
           const yv = grid.luma[idx];
-          if (yv < 18 && !near) continue;
+          if (yv < 14 && !near) continue;
           let ch = grid.chars[idx];
-          if (near && Math.random() < 0.45) ch = GLITCH_POOL[(Math.random() * GLITCH_POOL.length) | 0];
+          if (near && Math.random() < 0.42) ch = GLITCH_POOL[(Math.random() * GLITCH_POOL.length) | 0];
           else if (jitter > 0 && Math.random() < jitter) ch = GLITCH_POOL[(Math.random() * GLITCH_POOL.length) | 0];
           if (ch === " ") continue;
-          const a = near ? Math.min(1, 0.55 + (yv / 255) * 0.45) : Math.min(0.95, 0.22 + (yv / 255) * 0.75);
-          ctx.fillStyle = near ? `rgba(210, 255, 228, ${a.toFixed(2)})` : `rgba(${rgbStr}, ${a.toFixed(2)})`;
+          const a = near ? Math.min(1, 0.58 + (yv / 255) * 0.42) : Math.min(0.96, 0.20 + (yv / 255) * 0.78);
+          ctx.fillStyle = near ? `rgba(215, 255, 232, ${a.toFixed(2)})` : `rgba(${rgbStr}, ${a.toFixed(2)})`;
           ctx.fillText(ch, c * cellW, py);
         }
       }
@@ -2194,10 +2249,12 @@
 
     function _prep(w, h) {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cw = Math.max(120, Math.round(w || 220));
-      const ch = Math.max(120, Math.round(h || 220));
+      const cw = Math.max(130, Math.round(w || 240));
+      const ch = Math.max(130, Math.round(h || 280));
       canvas.width = Math.round(cw * dpr);
       canvas.height = Math.round(ch * dpr);
+      canvas.style.width = cw + "px";
+      canvas.style.height = ch + "px";
       const ctx = canvas.getContext("2d");
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { ctx, cw, ch };
@@ -2206,35 +2263,45 @@
     async function startScan(imgSrc, hudText) {
       stop();
       const tok = activeToken;
+      _setImgHidden(true);
       canvas.classList.remove("hidden");
       canvas.style.opacity = "1";
-      const { ctx, cw, ch } = _prep(220, 220);
-      if (!ctx) return;
+
       const im = await _loadImg(imgSrc, true);
       if (tok !== activeToken) return;
-      const grid = im ? _sampleGrid(im, 46, 34) : null;
+      const fit = _fitBox(im, 268, 360);
+      lastBox = { cw: fit.cw, ch: fit.ch };
+      const { ctx, cw, ch } = _prep(fit.cw, fit.ch);
+      if (!ctx) return;
+
+      const grid = im ? _sampleGrid(im, cw, ch) : null;
       lastGrid = grid;
+      const resTag = `${fit.iw}x${fit.ih}`;
       const t0 = performance.now();
+
       function tick(now) {
         if (tok !== activeToken) return;
-        const beamY = (0.5 - 0.5 * Math.cos(((now - t0) / 1000) * 3.2)) * ch;
-        ctx.fillStyle = "#040a07";
+        const elapsed = (now - t0) / 1000;
+        const beamY = (0.5 - 0.5 * Math.cos(elapsed * 2.9)) * ch;
+        const pct = Math.min(99, Math.round((elapsed * 45) % 100));
+        ctx.fillStyle = "#030806";
         ctx.fillRect(0, 0, cw, ch);
         if (grid) {
           ctx.save();
-          ctx.globalAlpha = 0.14;
-          ctx.drawImage(grid.img, grid.sx, grid.sy, grid.sw, grid.sh, 0, 0, cw, ch);
+          ctx.globalAlpha = 0.10;
+          ctx.drawImage(grid.img, 0, 0, cw, ch);
           ctx.restore();
-          _drawAscii(ctx, grid, cw, ch, beamY, "0, 255, 102", reducedMotion ? 0 : 0.055, 0);
+          _drawAscii(ctx, grid, cw, ch, beamY, "0, 255, 102", reducedMotion ? 0 : 0.045, 0);
         }
         const g = ctx.createLinearGradient(0, Math.max(0, beamY - 22), 0, Math.min(ch, beamY + 14));
         g.addColorStop(0, "rgba(0, 255, 102, 0)");
-        g.addColorStop(0.65, "rgba(0, 255, 102, 0.28)");
-        g.addColorStop(0.85, "rgba(180, 255, 212, 0.92)");
+        g.addColorStop(0.65, "rgba(0, 255, 102, 0.26)");
+        g.addColorStop(0.86, "rgba(190, 255, 220, 0.92)");
         g.addColorStop(1, "rgba(0, 255, 102, 0)");
         ctx.fillStyle = g;
         ctx.fillRect(0, Math.max(0, beamY - 22), cw, 36);
-        _drawBrackets(ctx, cw, ch, "#00ff66");
+        _drawSpyOverlay(ctx, cw, ch, elapsed, "0, 255, 102", "#00ff66");
+        _drawTopTelemetry(ctx, cw, `BIO-SCAN // ${pct}%`, resTag, "#34d399");
         _drawHud(ctx, cw, ch, hudText || "DECRYPTING · SCRFD + R50 + R100", "#34d399");
         if (!reducedMotion) rafId = requestAnimationFrame(tick);
       }
@@ -2244,48 +2311,54 @@
     async function revealResult(matchImgSrc, matched, label) {
       stop();
       const tok = activeToken;
+      _setImgHidden(true);
       canvas.classList.remove("hidden");
       canvas.style.opacity = "1";
-      const { ctx, cw, ch } = _prep(220, 220);
-      if (!ctx) return;
       const accentHex = matched ? "#10b981" : "#f59e0b";
       const accentRgb = matched ? "16, 255, 128" : "245, 158, 11";
-      const dur = reducedMotion ? 220 : 680;
+      const dur = reducedMotion ? 220 : 720;
+
       let mImg = null;
       let mGrid = null;
+      let cw = lastBox.cw;
+      let ch = lastBox.ch;
+
       if (matched && matchImgSrc) {
         mImg = await _loadImg(matchImgSrc, true);
         if (!mImg) mImg = await _loadImg(matchImgSrc, false);
         if (tok !== activeToken) return;
-        if (mImg) mGrid = _sampleGrid(mImg, 46, 34);
+        if (mImg) {
+          const fit = _fitBox(mImg, 268, 360);
+          cw = fit.cw;
+          ch = fit.ch;
+          lastBox = { cw, ch };
+          mGrid = _sampleGrid(mImg, cw, ch);
+        }
       }
+
+      const { ctx } = _prep(cw, ch);
+      if (!ctx) return;
       const grid = mGrid || lastGrid;
       const t0 = performance.now();
+
       function tick(now) {
         if (tok !== activeToken) return;
         const p = Math.min(1, (now - t0) / dur);
         const ease = 1 - Math.pow(1 - p, 3);
         const wipeY = ease * ch;
-        ctx.fillStyle = "#040a07";
+        ctx.fillStyle = "#030806";
         ctx.fillRect(0, 0, cw, ch);
         if (matched && mImg) {
-          const iw = mImg.naturalWidth || mImg.width || 1;
-          const ih = mImg.naturalHeight || mImg.height || 1;
-          const ta = cw / ch;
-          const ia = iw / ih;
-          let sx = 0, sy = 0, sw = iw, sh = ih;
-          if (ia > ta) { sw = ih * ta; sx = (iw - sw) * 0.5; }
-          else { sh = iw / ta; sy = (ih - sh) * 0.5; }
           ctx.save();
           ctx.beginPath();
           ctx.rect(0, 0, cw, wipeY);
           ctx.clip();
-          ctx.drawImage(mImg, sx, sy, sw, sh, 0, 0, cw, ch);
+          ctx.drawImage(mImg, 0, 0, cw, ch);
           ctx.restore();
         } else if (grid) {
           ctx.save();
-          ctx.globalAlpha = 0.22 + 0.55 * ease;
-          ctx.drawImage(grid.img, grid.sx, grid.sy, grid.sw, grid.sh, 0, 0, cw, ch);
+          ctx.globalAlpha = 0.20 + 0.65 * ease;
+          ctx.drawImage(grid.img, 0, 0, cw, ch);
           ctx.restore();
         }
         if (grid && wipeY < ch - 2) {
@@ -2294,22 +2367,27 @@
         if (p < 0.98) {
           const g = ctx.createLinearGradient(0, Math.max(0, wipeY - 14), 0, Math.min(ch, wipeY + 14));
           g.addColorStop(0, `rgba(${accentRgb}, 0)`);
-          g.addColorStop(0.5, "rgba(220, 255, 235, 0.95)");
+          g.addColorStop(0.5, "rgba(225, 255, 238, 0.95)");
           g.addColorStop(1, `rgba(${accentRgb}, 0)`);
           ctx.fillStyle = g;
           ctx.fillRect(0, Math.max(0, wipeY - 14), cw, 28);
         }
-        _drawBrackets(ctx, cw, ch, accentHex);
+        _drawSpyOverlay(ctx, cw, ch, p * 2.0, accentRgb, accentHex);
+        _drawTopTelemetry(ctx, cw, matched ? "MATCH LOCKED" : "OPEN-SET REJECT", matched ? "OK" : "WARN", accentHex);
         _drawHud(ctx, cw, ch, label || (matched ? "IDENTITY LOCKED" : "NO DB MATCH"), accentHex);
-        if (p < 1) rafId = requestAnimationFrame(tick);
-        else {
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
           rafId = 0;
           if (!matched) {
             setTimeout(() => {
               if (tok === activeToken) {
                 canvas.style.opacity = "0";
                 setTimeout(() => {
-                  if (tok === activeToken) canvas.classList.add("hidden");
+                  if (tok === activeToken) {
+                    canvas.classList.add("hidden");
+                    _setImgHidden(false);
+                  }
                 }, 320);
               }
             }, 900);
@@ -2322,6 +2400,7 @@
     function hide() {
       stop();
       canvas.classList.add("hidden");
+      _setImgHidden(false);
     }
 
     return { startScan, revealResult, stop, hide };
