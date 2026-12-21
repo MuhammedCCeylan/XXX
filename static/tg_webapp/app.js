@@ -2460,6 +2460,8 @@
     });
   }
 
+  const TG_WEBAPP_UI_VER = "20261221b";
+
   async function loadFaceStats() {
     try {
       const res = await apiFetch("/api/tg_webapp/face/stats");
@@ -2468,11 +2470,18 @@
       const qInfo = st.quarantined_count ? ` • Karantina: ${fmtNum(st.quarantined_count)}` : "";
       const seedInfo = st.seeds_total ? ` • Tohum: ${fmtNum(st.seeds_indexed || 0)}/${fmtNum(st.seeds_total)}` : "";
       const relInfo = st.relations_total ? ` • Çevre: ${fmtNum(st.relations_indexed || 0)}/${fmtNum(st.relations_total)}` : "";
+      let hostTag = "yerel";
+      try {
+        const rawBase = API_BASE || (typeof window !== "undefined" && window.location && window.location.origin) || "";
+        if (rawBase) hostTag = new URL(rawBase).hostname;
+      } catch (_e) {
+        hostTag = "?";
+      }
       setText(
         "face-stats-text",
         `İndeksli: ${fmtNum(st.indexed_profiles || 0)} profil (${fmtNum(st.total_samples || 0)} örnek) • ` +
           `Model: ${st.active_model || "w600k_mbf"} (${gpuTag})${relInfo}${seedInfo}${qInfo} • ` +
-          `Toplam DB: ${fmtNum(st.total_profiles || 0)}`
+          `Toplam DB: ${fmtNum(st.total_profiles || 0)} • UI: v${TG_WEBAPP_UI_VER} • API: ${hostTag}`
       );
       if ($("face-model-badge") && !$("face-model-badge").textContent) {
         setText("face-model-badge", st.active_model || "");
