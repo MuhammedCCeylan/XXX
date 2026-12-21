@@ -2055,7 +2055,8 @@
   let _lastFaceQueryBlob = null;
   let _faceAnglePayloads = [];
   let _faceScope = "all";
-  let _faceGenderMode = "soft";
+  let _faceGenderMode = "auto_strict";
+  let _faceToneMode = "soft";
   let _faceDeepMode = false;
   let _lastSelectedFaceCrop = "";
   let _tgFaceMatrixCtrl = null;
@@ -2464,11 +2465,13 @@
       const res = await apiFetch("/api/tg_webapp/face/stats");
       const st = res.stats || {};
       const gpuTag = st.provider && st.provider.using_gpu ? "GPU" : "CPU";
+      const qInfo = st.quarantined_count ? ` • Karantina: ${fmtNum(st.quarantined_count)}` : "";
+      const seedInfo = st.seeds_total ? ` • Tohum: ${fmtNum(st.seeds_indexed || 0)}/${fmtNum(st.seeds_total)}` : "";
+      const relInfo = st.relations_total ? ` • Çevre: ${fmtNum(st.relations_indexed || 0)}/${fmtNum(st.relations_total)}` : "";
       setText(
         "face-stats-text",
         `İndeksli: ${fmtNum(st.indexed_profiles || 0)} profil (${fmtNum(st.total_samples || 0)} örnek) • ` +
-          `Model: ${st.active_model || "w600k_mbf"} (${gpuTag}) • ` +
-          `SCRFD: ${st.scrfd_ready ? "Hazır" : "Yok"} | ` +
+          `Model: ${st.active_model || "w600k_mbf"} (${gpuTag})${relInfo}${seedInfo}${qInfo} • ` +
           `Toplam DB: ${fmtNum(st.total_profiles || 0)}`
       );
       if ($("face-model-badge") && !$("face-model-badge").textContent) {
@@ -2590,6 +2593,15 @@
         warnEl.classList.add("hidden");
       }
     }
+    const fbEl = $("face-fallback-notice");
+    if (fbEl) {
+      if (res.filter_relaxed_notice) {
+        fbEl.textContent = `ℹ️ ${res.filter_relaxed_notice}`;
+        fbEl.classList.remove("hidden");
+      } else {
+        fbEl.classList.add("hidden");
+      }
+    }
 
     list.innerHTML = "";
     const matches = res.matches || [];
@@ -2641,7 +2653,11 @@
       sub.className = "list-item-sub";
       const cosTxt = m.raw_cosine !== undefined ? `cos:${m.raw_cosine}` : "";
       const zTxt = m.snorm_z !== undefined ? ` z:${m.snorm_z}` : "";
-      sub.textContent = `${m.full_name || "-"} • ${m.sample_count} foto • ${cosTxt}${zTxt}`;
+      const attrParts = [];
+      if (m.pred_gender === "M" || m.pred_gender === "F") attrParts.push(m.pred_gender === "M" ? "E" : "K");
+      if (m.pred_age > 0) attrParts.push(`~${m.pred_age}`);
+      const attrTxt = attrParts.length ? ` · ${attrParts.join("/")}` : "";
+      sub.textContent = `${m.full_name || "-"} • ${m.sample_count} foto • ${cosTxt}${zTxt}${attrTxt}`;
       const bio = document.createElement("div");
       bio.className = "face-match-bio";
       bio.textContent = m.bio || "";
@@ -2752,6 +2768,35 @@
     }
   }
 
+  function _isLhrTunnelBase() {
+    const target = String(API_BASE || (typeof window !== "undefined" && window.location && window.location.origin) || "").toLowerCase();
+    return target.includes("lhr.life") || target.includes("localhost.run");
+  }
+
+  async function _uploadDataUrlInChunks(dataUrl) {
+    const raw = String(dataUrl || "");
+    const b64 = raw.includes(",") && raw.startsWith("data:") ? raw.split(",", 2)[1] : raw;
+    const CHUNK = 6000;
+    const total = Math.max(1, Math.ceil(b64.length / CHUNK));
+    const uid = `u_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const tasks = [];
+    for (let i = 0; i < total; i++) {
+      const part = b64.slice(i * CHUNK, (i + 1) * CHUNK);
+      tasks.push(() =>
+        apiFetch("/api/tg_webapp/face/upload_chunk", {
+          method: "POST",
+          timeoutMs: 20000,
+          body: JSON.stringify({ upload_id: uid, chunk_index: i, chunk_total: total, chunk_b64: part }),
+        })
+      );
+    }
+    // Send max 2 concurrent chunks so SSH reverse tunnel stays smooth without head-of-line stalls
+    for (let s = 0; s < tasks.length; s += 2) {
+      await Promise.all(tasks.slice(s, s + 2).map((fn) => fn()));
+    }
+    return uid;
+  }
+
   async function runFaceSearchPayloads(payloads, faceIndex) {
     const statusEl = $("face-search-status");
     const arr = (payloads || []).slice(0, 3);
@@ -2766,31 +2811,57 @@
       fx.startScan(scanSrc, _faceDeepMode ? "DEEP DECRYPT · R50 + R100" : "DECRYPTING · SCRFD + R50 + R100");
     }
     try {
-      let fetchOpts;
-      if (arr[0] && arr[0].blob && typeof FormData !== "undefined") {
-        const fd = new FormData();
-        arr.forEach((p, idx) => fd.append("photos", p.blob, `face_${idx}.jpg`));
-        fd.append("face_index", String(faceIndex || 0));
-        fd.append("top_k", _faceDeepMode ? "8" : "5");
-        fd.append("scope", _faceScope);
-        fd.append("gender_mode", _faceGenderMode);
-        fd.append("deep_mode", _faceDeepMode ? "1" : "0");
-        fetchOpts = { method: "POST", timeoutMs: 45000, body: fd };
-      } else {
-        fetchOpts = {
+      let res;
+      if (_isLhrTunnelBase()) {
+        // localhost.run (lhr.life) drops POST bodies >~12KB; upload tiny 6KB chunks then trigger search!
+        if (statusEl) statusEl.textContent = "📤 Tünel-güvenli parçalı yükleme yapılıyor...";
+        const uids = [];
+        for (let i = 0; i < arr.length; i++) {
+          const dUrl = (arr[i] && arr[i].previewDataUrl) || "";
+          if (dUrl) uids.push(await _uploadDataUrlInChunks(dUrl));
+        }
+        res = await apiFetch("/api/tg_webapp/face/search", {
           method: "POST",
-          timeoutMs: 45000,
+          timeoutMs: 60000,
           body: JSON.stringify({
-            images_b64: arr.map((p) => (p && p.previewDataUrl) || "").filter(Boolean),
+            upload_ids: uids,
             face_index: faceIndex || 0,
             top_k: _faceDeepMode ? 8 : 5,
             scope: _faceScope,
             gender_mode: _faceGenderMode,
+            tone_mode: _faceToneMode,
             deep_mode: _faceDeepMode,
           }),
-        };
+        });
+      } else {
+        let fetchOpts;
+        if (arr[0] && arr[0].blob && typeof FormData !== "undefined") {
+          const fd = new FormData();
+          arr.forEach((p, idx) => fd.append("photos", p.blob, `face_${idx}.jpg`));
+          fd.append("face_index", String(faceIndex || 0));
+          fd.append("top_k", _faceDeepMode ? "8" : "5");
+          fd.append("scope", _faceScope);
+          fd.append("gender_mode", _faceGenderMode);
+          fd.append("tone_mode", _faceToneMode);
+          fd.append("deep_mode", _faceDeepMode ? "1" : "0");
+          fetchOpts = { method: "POST", timeoutMs: 60000, body: fd };
+        } else {
+          fetchOpts = {
+            method: "POST",
+            timeoutMs: 60000,
+            body: JSON.stringify({
+              images_b64: arr.map((p) => (p && p.previewDataUrl) || "").filter(Boolean),
+              face_index: faceIndex || 0,
+              top_k: _faceDeepMode ? 8 : 5,
+              scope: _faceScope,
+              gender_mode: _faceGenderMode,
+              tone_mode: _faceToneMode,
+              deep_mode: _faceDeepMode,
+            }),
+          };
+        }
+        res = await apiFetch("/api/tg_webapp/face/search", fetchOpts);
       }
-      const res = await apiFetch("/api/tg_webapp/face/search", fetchOpts);
       _renderFaceMatches(res);
       if (fx) {
         const top = (res.matches || [])[0] || null;
@@ -2811,9 +2882,13 @@
       haptic("ok");
     } catch (err) {
       if (fx) fx.hide();
-      if (statusEl) statusEl.textContent = `⚠️ ${err.message}`;
+      const rawMsg = String((err && err.message) || err || "Bilinmeyen hata");
+      const hint = /zaman|timeout|abort/i.test(rawMsg)
+        ? " (Tünel yüklemesi zaman aşımına uğradı — fotoğrafı doğrudan sohbetten /yuz yazarak gönderebilirsin.)"
+        : "";
+      if (statusEl) statusEl.textContent = `⚠️ ${rawMsg}${hint}`;
       haptic("err");
-      showToast(err.message, true);
+      showToast(rawMsg, true);
     }
   }
 
@@ -2824,7 +2899,7 @@
   async function handleFaceFileSelected(file, isExtraAngle) {
     if (!file) return;
     try {
-      const prepared = await _resizeImageFileToJpegBlob(file, 640, 0.80);
+      const prepared = await _resizeImageFileToJpegBlob(file, 440, 0.72);
       if (isExtraAngle && _faceAnglePayloads.length > 0 && _faceAnglePayloads.length < 3) {
         _faceAnglePayloads.push(prepared);
       } else {
@@ -3063,8 +3138,15 @@
     });
     document.querySelectorAll("[data-face-gender]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        _faceGenderMode = btn.getAttribute("data-face-gender") || "soft";
+        _faceGenderMode = btn.getAttribute("data-face-gender") || "auto_strict";
         document.querySelectorAll("[data-face-gender]").forEach((b) => b.classList.toggle("active", b === btn));
+        if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, 0);
+      });
+    });
+    document.querySelectorAll("[data-face-tone]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        _faceToneMode = btn.getAttribute("data-face-tone") || "soft";
+        document.querySelectorAll("[data-face-tone]").forEach((b) => b.classList.toggle("active", b === btn));
         if (_faceAnglePayloads.length) runFaceSearchPayloads(_faceAnglePayloads, 0);
       });
     });
