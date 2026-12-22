@@ -18,6 +18,8 @@
 
   var state = {
     games: [],
+    allGames: [],
+    packsVisible: false,
     filter: "all",
     query: "",
     activeGame: null,
@@ -90,6 +92,13 @@
       setNativeMode(true, state.activeGame ? state.activeGame.title : pending.title || "Arcade");
     } else {
       setNativeMode(false, pending.title || "OSINT Studio");
+    }
+    if (!state.packsVisible && state.allGames.length && getNativeApi()) {
+      applyManifestGames(state.allGames);
+      renderStats();
+      renderFilters();
+      render();
+      loadPacks();
     }
   }
 
@@ -182,6 +191,22 @@
 
   /* ---------------------------------------------------------- manifest & UI */
 
+  function isNativeDesktop() {
+    return Boolean(getNativeApi());
+  }
+
+  function applyManifestGames(list) {
+    var native = isNativeDesktop();
+    var visible = [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].packId && !native) continue;
+      visible.push(list[i]);
+    }
+    state.allGames = list;
+    state.games = visible;
+    state.packsVisible = native;
+  }
+
   function loadGames() {
     els.grid.replaceChildren();
     fetch("games.json", { cache: "no-store" })
@@ -192,11 +217,11 @@
       .then(function (data) {
         var list = Array.isArray(data) ? data : data && Array.isArray(data.games) ? data.games : [];
         if (!list.length) throw new Error("Oyun manifesti boş");
-        state.games = list;
+        applyManifestGames(list);
         renderStats();
         renderFilters();
         render();
-        loadPacks();
+        if (isNativeDesktop()) loadPacks();
       })
       .catch(function (err) {
         var box = el("div", "load-error");
