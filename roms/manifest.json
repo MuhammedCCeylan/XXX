@@ -14,5 +14,13 @@
     ".v64",
     ".z64"
   ],
-  "roms": []
+  "roms": [
+    {
+      "file": "ucity.gbc",
+      "name": "ucity.gbc",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 131072
+    }
+  ]
 }
