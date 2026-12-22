@@ -141,6 +141,70 @@
     return apiUrl(url);
   }
 
+  // Pinggy free tunnels show a browser screening page unless X-Pinggy-No-Screen is sent
+  // (https://pinggy.io/docs/http_tunnels/screening/). Pinggy also answers CORS preflights
+  // whose Access-Control-Request-Headers include x-pinggy-no-screen with a permissive 204.
+  const PINGGY_BYPASS_HEADERS = { "X-Pinggy-No-Screen": "1" };
+  const _apiBlobCache = new Map();
+  const API_BLOB_TTL_MS = 5 * 60 * 1000;
+
+  function isCrossOriginUrl(url) {
+    const raw = String(url || "");
+    if (!/^https?:\/\//i.test(raw)) return false;
+    try {
+      return new URL(raw, window.location.href).origin !== window.location.origin;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function apiMediaObjectUrl(url) {
+    const target = apiUrl(url);
+    if (!target) return "";
+    if (!isCrossOriginUrl(target)) return target;
+    const now = Date.now();
+    const hit = _apiBlobCache.get(target);
+    if (hit && now - hit.ts < API_BLOB_TTL_MS) return hit.url;
+    const resp = await fetch(target, { headers: Object.assign({}, PINGGY_BYPASS_HEADERS), cache: "no-store" });
+    if (!resp.ok) throw new Error(`Medya yuklenemedi (${resp.status})`);
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    if (hit) {
+      try {
+        URL.revokeObjectURL(hit.url);
+      } catch (_) {
+        /* noop */
+      }
+    }
+    _apiBlobCache.set(target, { url: objUrl, ts: now });
+    return objUrl;
+  }
+
+  async function setApiImageSrc(img, url, opts) {
+    if (!img) return false;
+    const options = opts || {};
+    const raw = String(url || "");
+    img.dataset.apiSrc = raw;
+    if (!raw) {
+      if (options.onFail) options.onFail();
+      return false;
+    }
+    let src = "";
+    try {
+      src = await apiMediaObjectUrl(raw);
+    } catch (_) {
+      src = "";
+    }
+    if (img.dataset.apiSrc !== raw) return false;
+    if (!src) {
+      if (options.onFail) options.onFail();
+      return false;
+    }
+    img.src = src;
+    if (options.onOk) options.onOk();
+    return true;
+  }
+
   function showApiSetupOverlay() {
     if (document.getElementById("pages-api-setup")) return;
     const box = mk("div", "");
@@ -304,6 +368,7 @@
     const timeoutMs = Number(options.timeoutMs || 0);
     delete options.timeoutMs;
     const headers = Object.assign({}, options.headers || {});
+    headers["X-Pinggy-No-Screen"] = "1";
     if (tg && tg.initData) {
       headers["X-Telegram-Init-Data"] = tg.initData;
     }
@@ -655,7 +720,10 @@
     const empty = $("live-shot-empty");
     if (!img || !empty) return;
     try {
-      const headers = tg && tg.initData ? { "X-Telegram-Init-Data": tg.initData } : {};
+      const headers = Object.assign(
+        { "X-Pinggy-No-Screen": "1" },
+        tg && tg.initData ? { "X-Telegram-Init-Data": tg.initData } : {}
+      );
       const resp = await fetch(apiUrl(`/api/tg_webapp/live_shot?t=${Date.now()}`), { headers });
       if (!resp.ok) throw new Error("Görüntü yok");
       const blob = await resp.blob();
@@ -1109,7 +1177,6 @@
       state.hasNextCard = !!(res.next_card && res.next_card.username);
       if (nextImg) {
         if (state.hasNextCard && res.next_card.photo_url) {
-          const nextSrc = mediaUrl(res.next_card.photo_url);
           try {
             nextImg.decoding = "async";
           } catch (_) {
@@ -1125,26 +1192,32 @@
           } catch (_) {
             /* noop */
           }
-          if (nextImg.getAttribute("src") !== nextSrc) {
-            nextImg.src = nextSrc;
-          }
-          nextImg.classList.remove("hidden");
-          const pre = new Image();
-          try {
-            pre.decoding = "async";
-          } catch (_) {
-            /* noop */
-          }
-          try {
-            pre.fetchPriority = "high";
-          } catch (_) {
-            /* noop */
-          }
-          pre.src = nextSrc;
-          state.preloadedNextImg = pre;
+          setApiImageSrc(nextImg, res.next_card.photo_url, {
+            onOk: () => nextImg.classList.remove("hidden"),
+            onFail: () => nextImg.classList.add("hidden"),
+          });
+          apiMediaObjectUrl(res.next_card.photo_url)
+            .then((blobUrl) => {
+              if (!blobUrl) return;
+              const pre = new Image();
+              try {
+                pre.decoding = "async";
+              } catch (_) {
+                /* noop */
+              }
+              try {
+                pre.fetchPriority = "high";
+              } catch (_) {
+                /* noop */
+              }
+              pre.src = blobUrl;
+              state.preloadedNextImg = pre;
+            })
+            .catch(() => {});
         } else {
           nextImg.classList.add("hidden");
           nextImg.removeAttribute("src");
+          nextImg.dataset.apiSrc = "";
           state.preloadedNextImg = null;
         }
       }
@@ -1167,7 +1240,6 @@
       const ph = $("swipe-photo-placeholder");
       if (img && ph) {
         if (c.photo_url) {
-          const src = mediaUrl(c.photo_url);
           img.onerror = () => {
             img.classList.add("hidden");
             ph.classList.remove("hidden");
@@ -1187,14 +1259,20 @@
           } catch (_) {
             /* noop */
           }
-          if (img.getAttribute("src") !== src) {
-            img.src = src;
-          }
-          img.classList.remove("hidden");
-          ph.classList.add("hidden");
+          setApiImageSrc(img, c.photo_url, {
+            onOk: () => {
+              img.classList.remove("hidden");
+              ph.classList.add("hidden");
+            },
+            onFail: () => {
+              img.classList.add("hidden");
+              ph.classList.remove("hidden");
+            },
+          });
         } else {
           img.onerror = null;
           img.removeAttribute("src");
+          img.dataset.apiSrc = "";
           img.classList.add("hidden");
           ph.classList.remove("hidden");
         }
@@ -1579,17 +1657,23 @@
       const sImg = $("dossier-story");
       if (pImg) {
         if (res.photo_url) {
-          pImg.src = mediaUrl(res.photo_url);
-          pImg.classList.remove("hidden");
+          setApiImageSrc(pImg, res.photo_url, {
+            onOk: () => pImg.classList.remove("hidden"),
+            onFail: () => pImg.classList.add("hidden"),
+          });
         } else {
+          pImg.dataset.apiSrc = "";
           pImg.classList.add("hidden");
         }
       }
       if (sImg) {
         if (res.story_url) {
-          sImg.src = mediaUrl(res.story_url);
-          sImg.classList.remove("hidden");
+          setApiImageSrc(sImg, res.story_url, {
+            onOk: () => sImg.classList.remove("hidden"),
+            onFail: () => sImg.classList.add("hidden"),
+          });
         } else {
+          sImg.dataset.apiSrc = "";
           sImg.classList.add("hidden");
         }
       }
@@ -1942,9 +2026,12 @@
       const img = $("quiz-photo");
       if (img) {
         if (card.photo_url) {
-          img.src = mediaUrl(card.photo_url);
-          img.classList.remove("hidden");
+          setApiImageSrc(img, card.photo_url, {
+            onOk: () => img.classList.remove("hidden"),
+            onFail: () => img.classList.add("hidden"),
+          });
         } else {
+          img.dataset.apiSrc = "";
           img.classList.add("hidden");
         }
       }
@@ -2126,16 +2213,24 @@
       }
     }
 
-    function _loadImg(src, useCors) {
+    async function _loadImg(src, useCors) {
+      if (!src) return null;
+      let resolvedSrc = src;
+      if (isCrossOriginUrl(apiUrl(src))) {
+        try {
+          resolvedSrc = await apiMediaObjectUrl(src);
+        } catch (_) {
+          return null;
+        }
+      }
       return new Promise((resolve) => {
-        if (!src) return resolve(null);
         const im = new Image();
-        if (useCors && !src.startsWith("data:") && !src.startsWith("blob:")) {
+        if (useCors && !resolvedSrc.startsWith("data:") && !resolvedSrc.startsWith("blob:")) {
           im.crossOrigin = "anonymous";
         }
         im.onload = () => resolve(im);
         im.onerror = () => resolve(null);
-        im.src = src;
+        im.src = resolvedSrc;
       });
     }
 
@@ -2679,7 +2774,7 @@
       if (m.photo_url) {
         const img = document.createElement("img");
         img.className = "face-match-avatar";
-        img.src = mediaUrl(m.photo_url);
+        setApiImageSrc(img, m.photo_url);
         img.alt = `@${m.username}`;
         pair.appendChild(img);
       }
