@@ -1,0 +1,63 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 0%, #1e2740 0%, #10131a 62%);
+  color: #e8eaec;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+#viewport {
+  display: block;
+  width: min(96vw, 82vh, 628px);
+  width: min(96vw, calc(100dvh - 64px), 628px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  background: #e8eaec;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  color: #9aa4b8;
+  text-align: center;
+}
+
+@media (max-height: 480px) {
+  .hint {
+    display: none;
+  }
+}

@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>OSINT Studio — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261221b" />
+  <link rel="stylesheet" href="./static/tg_webapp/app.css?v=20261222a" />
 </head>
 <body>
   <div id="tg-app-shell" class="app-shell">
@@ -20,6 +20,7 @@
       </div>
       <div class="top-actions">
         <button type="button" class="level-chip" id="top-level-chip" title="Seviye">Lv.1</button>
+        <button type="button" class="icon-btn arcade-icon-btn" id="btn-open-arcade-top" data-open-arcade aria-label="Arcade Oyunları" title="Arcade Oyunları">🎮</button>
         <button type="button" class="icon-btn" id="btn-open-face" aria-label="Yüz Tara" title="Kamera ile Yüz Tara">📷</button>
         <button type="button" class="icon-btn" id="btn-open-tools" aria-label="Araçlar">⚙️</button>
         <button type="button" class="icon-btn" id="btn-global-refresh" aria-label="Yenile">🔄</button>
@@ -237,6 +238,17 @@
 
       <!-- 5. OYUN (OYUNLAŞTIRMA MERKEZİ) -->
       <section id="view-oyun" class="view-pane">
+        <div class="card arcade-launch-card">
+          <div class="row-between">
+            <div>
+              <div class="card-title">🕹️ Arcade — Oyun Merkezi</div>
+              <div class="muted small-txt">Çevrimdışı oyunlar: Bubble Shooter, 2048, satranç, FPS ve daha fazlası. Dokunmatik destekli.</div>
+            </div>
+            <span class="pill">27 oyun</span>
+          </div>
+          <button type="button" class="btn btn-primary full-width mt-sm arcade-launch-btn" id="btn-open-arcade" data-open-arcade>🎮 Arcade Oyunlarını Aç</button>
+        </div>
+
         <div class="card level-hero">
           <div class="row-between">
             <div>
@@ -515,6 +527,7 @@
         <div class="sheet-handle"></div>
         <div class="sheet-title">🧰 Araçlar</div>
         <div class="sheet-grid">
+          <button type="button" class="sheet-item" id="btn-open-arcade-sheet" data-open-arcade><span class="sheet-ico">🕹️</span><span>Arcade Oyunları</span></button>
           <button type="button" class="sheet-item" data-open-view="yuz"><span class="sheet-ico">📷</span><span>Yüz Tara</span></button>
           <button type="button" class="sheet-item" data-open-view="ml"><span class="sheet-ico">🧠</span><span>ML &amp; Graf</span></button>
           <button type="button" class="sheet-item" data-open-view="ayar"><span class="sheet-ico">⚙️</span><span>Ayarlar</span></button>
@@ -553,6 +566,6 @@
   </div>
 
   <script src="./static/vendor/echarts.min.js" defer></script>
-  <script src="./static/tg_webapp/app.js?v=20261221b" defer></script>
+  <script src="./static/tg_webapp/app.js?v=20261222a" defer></script>
 </body>
 </html>

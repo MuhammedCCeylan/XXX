@@ -2460,7 +2460,7 @@
     });
   }
 
-  const TG_WEBAPP_UI_VER = "20261221b";
+  const TG_WEBAPP_UI_VER = "20261222a";
 
   async function loadFaceStats() {
     try {
@@ -3200,6 +3200,9 @@
         if (e.target === sheetBackdrop) closeTools();
       });
     }
+    document.querySelectorAll("[data-open-arcade]").forEach((btn) => {
+      btn.addEventListener("click", () => openArcade());
+    });
     document.querySelectorAll("[data-open-view]").forEach((item) => {
       item.addEventListener("click", () => {
         const view = item.dataset.openView || "kokpit";
@@ -3399,6 +3402,18 @@
     if (startTab && startTab !== "kokpit" && TABS.indexOf(startTab) !== -1) {
       switchTab(startTab);
     }
+  }
+
+  function openArcade() {
+    haptic("tap");
+    closeTools();
+    try {
+      window.sessionStorage.setItem("emergency_return_url", window.location.href);
+    } catch (_) {
+      /* noop */
+    }
+    var target = new URL("static/arcade/index.html", window.location.href).href;
+    window.location.assign(target);
   }
 
   function initPanicMode() {

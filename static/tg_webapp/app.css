@@ -182,6 +182,47 @@ textarea {
   background: var(--surface-3);
 }
 
+.arcade-icon-btn {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.34), rgba(46, 166, 255, 0.28));
+  border-color: rgba(168, 85, 247, 0.55);
+}
+
+.arcade-launch-card {
+  background: linear-gradient(150deg, rgba(168, 85, 247, 0.24), rgba(46, 166, 255, 0.14) 58%, var(--card));
+  border-color: rgba(168, 85, 247, 0.45);
+}
+
+.arcade-launch-btn {
+  background: linear-gradient(135deg, #a855f7, #2ea6ff);
+  color: #fff;
+  font-size: 14px;
+  min-height: 46px;
+}
+
+@media (max-width: 400px) {
+  .top-bar {
+    gap: 6px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .top-actions {
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 33px;
+    height: 33px;
+    font-size: 15px;
+  }
+
+  .level-chip {
+    min-width: 46px;
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+}
+
 /* ---------- Layout & Cards ---------- */
 .view-container {
   flex: 1 1 auto;

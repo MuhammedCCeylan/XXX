@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Bubble Shooter">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1024"/>
+      <stop offset="0.55" stop-color="#2b3a8f" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0.9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bRed" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#fecaca"/>
+      <stop offset="0.45" stop-color="#ef4444"/>
+      <stop offset="1" stop-color="#991b1b"/>
+    </radialGradient>
+    <radialGradient id="bBlue" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#bfdbfe"/>
+      <stop offset="0.45" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </radialGradient>
+    <radialGradient id="bGreen" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#bbf7d0"/>
+      <stop offset="0.45" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#14532d"/>
+    </radialGradient>
+    <radialGradient id="bYellow" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#fef08a"/>
+      <stop offset="0.45" stop-color="#eab308"/>
+      <stop offset="1" stop-color="#713f12"/>
+    </radialGradient>
+    <radialGradient id="bPurple" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#e9d5ff"/>
+      <stop offset="0.45" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#581c87"/>
+    </radialGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#grid)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+
+  <!-- Bubble grid -->
+  <g stroke="#ffffff" stroke-opacity="0.28" stroke-width="2">
+    <circle cx="392" cy="70" r="25" fill="url(#bRed)"/>
+    <circle cx="444" cy="70" r="25" fill="url(#bBlue)"/>
+    <circle cx="496" cy="70" r="25" fill="url(#bGreen)"/>
+    <circle cx="548" cy="70" r="25" fill="url(#bYellow)"/>
+    <circle cx="418" cy="114" r="25" fill="url(#bPurple)"/>
+    <circle cx="470" cy="114" r="25" fill="url(#bRed)"/>
+    <circle cx="522" cy="114" r="25" fill="url(#bBlue)"/>
+    <circle cx="444" cy="158" r="25" fill="url(#bGreen)"/>
+    <circle cx="496" cy="158" r="25" fill="url(#bYellow)"/>
+    <circle cx="470" cy="202" r="25" fill="url(#bPurple)"/>
+  </g>
+  <g fill="#ffffff" fill-opacity="0.55">
+    <circle cx="384" cy="61" r="6"/>
+    <circle cx="436" cy="61" r="6"/>
+    <circle cx="488" cy="61" r="6"/>
+    <circle cx="540" cy="61" r="6"/>
+    <circle cx="410" cy="105" r="6"/>
+    <circle cx="462" cy="105" r="6"/>
+    <circle cx="514" cy="105" r="6"/>
+    <circle cx="436" cy="149" r="6"/>
+    <circle cx="488" cy="149" r="6"/>
+    <circle cx="462" cy="193" r="6"/>
+  </g>
+
+  <!-- Aim guide -->
+  <path d="M520 300 L458 214" stroke="#ffffff" stroke-opacity="0.75" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/>
+  <circle cx="458" cy="214" r="7" fill="#ffffff" fill-opacity="0.85"/>
+
+  <!-- Shooter -->
+  <circle cx="520" cy="306" r="34" fill="#0f172a" fill-opacity="0.65" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+  <circle cx="520" cy="306" r="22" fill="url(#bYellow)" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2"/>
+  <circle cx="513" cy="299" r="6" fill="#ffffff" fill-opacity="0.6"/>
+
+  <!-- Title -->
+  <rect x="34" y="250" width="230" height="30" rx="15" fill="#000000" fill-opacity="0.32"/>
+  <text x="50" y="270" font-family="system-ui,Segoe UI,sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#ffffff" fill-opacity="0.86">BUBBLE PUZZLE</text>
+  <text x="34" y="212" font-family="system-ui,Segoe UI,sans-serif" font-size="46" font-weight="800" fill="#ffffff" letter-spacing="0.5">Bubble</text>
+  <text x="34" y="236" font-family="system-ui,Segoe UI,sans-serif" font-size="30" font-weight="700" fill="#ffffff" fill-opacity="0.82">Shooter</text>
+</svg>

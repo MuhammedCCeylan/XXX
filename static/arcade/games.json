@@ -198,6 +198,28 @@
       "duration": "5-15 dk"
     },
     {
+      "id": "bubbleshooter",
+      "title": "Bubble Shooter",
+      "category": "Arcade",
+      "tags": [
+        "Arcade",
+        "Puzzle",
+        "Mobil"
+      ],
+      "icon": "🫧",
+      "tagline": "Balonları eşleştir, patlat",
+      "description": "Rembound'un klasik Bubble Shooter oyunu. Renkli balonları nişan alıp fırlat, üç veya daha fazlasını eşleştirerek patlat; dokunmatik ekran ve fareyle oynanır.",
+      "controls": "Sürükle: nişan al · Bırak / tıkla: ateş et · Oyun sonunda dokun: yeniden başlat",
+      "source": "Rembound.com",
+      "license": "MIT",
+      "licenseFile": "games/bubbleshooter/LICENSE",
+      "entry": "games/bubbleshooter/index.html",
+      "cover": "covers/bubbleshooter.svg",
+      "big": false,
+      "size": 63191,
+      "duration": "5-15 dk"
+    },
+    {
       "id": "pacman",
       "title": "Pac-Man",
       "category": "Arcade",

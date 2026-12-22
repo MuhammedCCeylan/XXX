@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10131a">
+<title>Bubble Shooter</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <canvas id="viewport" width="628" height="628" aria-label="Bubble Shooter oyun alanı"></canvas>
+  <p class="hint">Sürükle: nişan al <span aria-hidden="true">·</span> Bırak: ateş et</p>
+</main>
+<script src="bubble-shooter.js"></script>
+<script src="../../arcade_bridge.js"></script>
+</body>
+</html>
