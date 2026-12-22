@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Arcade">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#070b14"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="url(#bg)"/>
+  <path d="M20 24h24a8 8 0 0 1 8 8v2a8 8 0 0 1-8 8h-3l-4-4h-10l-4 4h-3a8 8 0 0 1-8-8v-2a8 8 0 0 1 8-8Z" fill="#05070d"/>
+  <path d="M23 29v8M19 33h8" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="41" cy="31" r="2.2" fill="#a78bfa"/>
+  <circle cx="46" cy="35.5" r="2.2" fill="#f472b6"/>
+</svg>

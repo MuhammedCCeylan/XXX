@@ -249,6 +249,46 @@
     }
   }
 
+  let tgFullscreenPending = false;
+
+  function requestTelegramFullscreen() {
+    if (!tg) return;
+    try {
+      if (typeof tg.expand === "function") tg.expand();
+      if (typeof tg.disableVerticalSwipes === "function") tg.disableVerticalSwipes();
+      if (typeof tg.requestFullscreen !== "function") return;
+      if (tg.isFullscreen) return;
+      if (tgFullscreenPending) return;
+      tgFullscreenPending = true;
+      const res = tg.requestFullscreen();
+      if (res && typeof res.then === "function") {
+        res.then(
+          () => {
+            tgFullscreenPending = false;
+          },
+          () => {
+            tgFullscreenPending = false;
+          }
+        );
+      } else {
+        tgFullscreenPending = false;
+      }
+    } catch (_) {
+      tgFullscreenPending = false;
+    }
+  }
+
+  function bindTelegramFullscreenGesture() {
+    if (!tg || typeof tg.requestFullscreen !== "function") return;
+    const handler = () => requestTelegramFullscreen();
+    try {
+      document.addEventListener("pointerdown", handler, { once: true, passive: true });
+      document.addEventListener("touchend", handler, { once: true, passive: true });
+    } catch (_) {
+      /* noop */
+    }
+  }
+
   function showToast(msg, isError) {
     const el = $("toast-banner");
     if (!el) return;
@@ -2460,7 +2500,7 @@
     });
   }
 
-  const TG_WEBAPP_UI_VER = "20261222a";
+  const TG_WEBAPP_UI_VER = "20261222b";
 
   async function loadFaceStats() {
     try {
@@ -3407,6 +3447,7 @@
   function openArcade() {
     haptic("tap");
     closeTools();
+    requestTelegramFullscreen();
     try {
       window.sessionStorage.setItem("emergency_return_url", window.location.href);
     } catch (_) {
@@ -3452,6 +3493,7 @@
   }
 
   function bootApp() {
+    bindTelegramFullscreenGesture();
     initPanicMode();
     initApp();
   }

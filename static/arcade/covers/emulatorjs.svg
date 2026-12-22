@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="EmulatorJS — Retro Konsol">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050816"/>
+      <stop offset="0.55" stop-color="#111c3d"/>
+      <stop offset="1" stop-color="#2b1454"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.16" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.9" cy="0.9" r="0.75">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2e8f0"/>
+      <stop offset="1" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f766e"/>
+      <stop offset="0.5" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#6d28d9"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#glowA)"/>
+  <rect width="640" height="360" fill="url(#glowB)"/>
+  <g opacity="0.16" fill="#e2e8f0">
+    <circle cx="70" cy="60" r="1.6"/><circle cx="140" cy="34" r="1.2"/><circle cx="560" cy="52" r="1.5"/>
+    <circle cx="520" cy="300" r="1.3"/><circle cx="610" cy="150" r="1.1"/><circle cx="36" cy="250" r="1.4"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="228" y="52" width="184" height="84" rx="14" fill="url(#body)"/>
+    <rect x="243" y="64" width="154" height="54" rx="8" fill="#0b1020"/>
+    <rect x="250" y="71" width="140" height="40" rx="5" fill="url(#screen)"/>
+    <rect x="258" y="79" width="44" height="7" rx="3.5" fill="#e0f2fe" opacity="0.85"/>
+    <rect x="258" y="92" width="70" height="5" rx="2.5" fill="#e0f2fe" opacity="0.55"/>
+    <rect x="350" y="80" width="28" height="22" rx="4" fill="#f8fafc" opacity="0.8"/>
+    <rect x="380" y="140" width="220" height="118" rx="22" fill="url(#body)"/>
+    <rect x="394" y="154" width="88" height="90" rx="14" fill="#0b1020"/>
+    <rect x="410" y="168" width="56" height="16" rx="6" fill="#1e293b"/>
+    <rect x="418" y="196" width="24" height="24" rx="6" fill="#1e293b"/>
+    <circle cx="534" cy="180" r="14" fill="#0b1020"/>
+    <circle cx="566" cy="206" r="14" fill="#0b1020"/>
+    <circle cx="556" cy="170" r="10" fill="#0b1020"/>
+    <rect x="516" y="226" width="26" height="7" rx="3.5" fill="#0b1020"/>
+    <rect x="556" y="226" width="26" height="7" rx="3.5" fill="#0b1020"/>
+    <rect x="40" y="150" width="170" height="118" rx="22" fill="url(#body)"/>
+    <rect x="56" y="166" width="86" height="86" rx="14" fill="#0b1020"/>
+    <path d="M99 180v22h-22" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="166" cy="184" r="13" fill="#0b1020"/>
+    <circle cx="190" cy="212" r="13" fill="#0b1020"/>
+    <circle cx="166" cy="220" r="10" fill="#0b1020"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+    <text x="320" y="306" fill="#e2e8f0" font-size="24" font-weight="800" letter-spacing="5">EMULATORJS</text>
+    <text x="320" y="332" fill="#7dd3fc" font-size="14" font-weight="700" letter-spacing="3">PS1 · N64 · GBA · SNES</text>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" text-anchor="middle">
+    <rect x="32" y="286" width="66" height="26" rx="13" fill="#1e1b4b" stroke="#818cf8"/>
+    <text x="65" y="304" fill="#c7d2fe">PS1</text>
+    <rect x="108" y="286" width="66" height="26" rx="13" fill="#082f49" stroke="#38bdf8"/>
+    <text x="141" y="304" fill="#bae6fd">N64</text>
+    <rect x="466" y="286" width="66" height="26" rx="13" fill="#052e16" stroke="#34d399"/>
+    <text x="499" y="304" fill="#a7f3d0">GBA</text>
+    <rect x="542" y="286" width="66" height="26" rx="13" fill="#3b0764" stroke="#c084fc"/>
+    <text x="575" y="304" fill="#e9d5ff">SNES</text>
+  </g>
+</svg>

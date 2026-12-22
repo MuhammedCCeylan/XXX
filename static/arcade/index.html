@@ -6,10 +6,11 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="referrer" content="no-referrer" />
     <title>Arcade</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="launcher.css" />
   </head>
   <body>
@@ -82,8 +83,19 @@
     <div class="player" id="player" hidden aria-label="Oyun oynatıcı">
       <div class="stage" id="stage"></div>
       <div class="player-hud" id="player-hud" aria-label="Oyun kontrolleri">
+        <button type="button" class="hud-btn hud-compact" id="player-gamepad-toggle" title="Dokunmatik kumandayı göster/gizle" aria-label="Dokunmatik kumanda" aria-pressed="false" hidden>🎮<span class="hud-label"> Kumanda</span></button>
+        <button type="button" class="hud-btn hud-compact" id="player-fullscreen" title="Tam ekran" aria-label="Tam ekran" aria-pressed="false">⛶<span class="hud-label"> Tam ekran</span></button>
         <button type="button" class="hud-btn" id="player-back" title="Arcade menüsüne dön (Esc)">← Menü <kbd>Esc</kbd></button>
         <button type="button" class="hud-btn hud-exit" id="player-exit" title="Panele dön (çift Esc)">Panele Dön</button>
+      </div>
+      <div class="touch-controls" id="touch-controls" hidden aria-label="Dokunmatik kumanda">
+        <div class="tc-dpad" id="tc-dpad" role="group" aria-label="Yön tuşları">
+          <button type="button" class="tc-btn tc-up" data-tc-dir="up" aria-label="Yukarı">▲</button>
+          <button type="button" class="tc-btn tc-left" data-tc-dir="left" aria-label="Sol">◀</button>
+          <button type="button" class="tc-btn tc-right" data-tc-dir="right" aria-label="Sağ">▶</button>
+          <button type="button" class="tc-btn tc-down" data-tc-dir="down" aria-label="Aşağı">▼</button>
+        </div>
+        <div class="tc-actions" id="tc-actions" role="group" aria-label="Aksiyon tuşları"></div>
       </div>
       <div class="loader" id="loader" role="status" aria-live="polite">
         <div class="spinner" aria-hidden="true"></div>
@@ -99,6 +111,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <script src="touch_controls.js"></script>
     <script src="launcher.js"></script>
   </body>
 </html>

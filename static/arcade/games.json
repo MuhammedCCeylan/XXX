@@ -527,6 +527,32 @@
       "duration": "15-30 dk"
     },
     {
+      "id": "emulatorjs",
+      "title": "EmulatorJS — Retro Konsol",
+      "category": "Emülatör",
+      "tags": [
+        "Emülatör",
+        "Retro",
+        "PS1",
+        "N64",
+        "GBA",
+        "SNES",
+        "Mobil"
+      ],
+      "icon": "🕹️",
+      "tagline": "PS1, N64, GBA ve SNES oyunlarını tarayıcıda oynat",
+      "description": "EmulatorJS 4.2.3 tabanlı çevrimdışı retro konsol: Game Boy Advance, Super Nintendo, Nintendo 64 ve PlayStation çekirdekleri pakete dahildir. Kendi yasal ROM dosyanı cihazından seçersin; dosya sunucuya yüklenmez, yalnızca tarayıcıda açılır. Mobilde dokunmatik sanal gamepad otomatik görünür.",
+      "controls": "Sistem seç → ROM dosyası seç → Başlat · Dokunmatik: sanal gamepad · Masaüstü: klavye/gamepad",
+      "source": "EmulatorJS (EmulatorJS/EmulatorJS)",
+      "license": "GPL-3.0",
+      "licenseFile": "games/emulatorjs/LICENSE",
+      "entry": "games/emulatorjs/index.html",
+      "cover": "covers/emulatorjs.svg",
+      "big": true,
+      "size": 20329632,
+      "duration": "Sınırsız · ROM'a bağlı"
+    },
+    {
       "id": "luanti",
       "packId": "luanti",
       "title": "Luanti (Minetest)",
@@ -588,6 +614,52 @@
       "big": true,
       "size": 26539706,
       "duration": "Sınırsız"
+    },
+    {
+      "id": "abandonedfacility",
+      "title": "The Abandoned Facility",
+      "category": "Hikâye",
+      "tags": [
+        "Hikâye",
+        "Macera",
+        "Gizem",
+        "Mobil"
+      ],
+      "icon": "🌊",
+      "tagline": "Sular altındaki istasyonda kız kardeşinin izini sür",
+      "description": "Kuzey Atlantik'te altı yıldır sessiz olan radyo istasyonuna, kız kardeşinin sesini takip ederek gidiyorsun. 76 bölüm, 8 bulmaca ve 7 farklı son; seçimlerin kiminle konuştuğunu ve limanın ne duyacağını belirliyor.",
+      "controls": "Dokun / tıkla: seçim yap · 1-9: hızlı seçim · Kaydır: oku",
+      "source": "Harvey Rayhanson",
+      "license": "MIT",
+      "licenseFile": "games/abandonedfacility/LICENSE",
+      "entry": "games/abandonedfacility/index.html",
+      "cover": "covers/abandonedfacility.svg",
+      "big": false,
+      "size": 7569184,
+      "duration": "45-90 dk · 7 son"
+    },
+    {
+      "id": "mysteryinthesquare",
+      "title": "Mystery in the Square",
+      "category": "Hikâye",
+      "tags": [
+        "Hikâye",
+        "Gizem",
+        "Dedektif",
+        "Mobil"
+      ],
+      "icon": "🕵️",
+      "tagline": "Işıklar sönmeden gizemi çöz",
+      "description": "Pelotas'ta bir meydanda gece çökerken işlenen suçu çöz. Şüphelileri sorgula, çelişkileri yakala, delilleri panoya işle ve son ışık sönmeden suçlamayı yap. Her vaka prosedürel olarak yeniden üretilir; İngilizce ve Portekizce oynanır.",
+      "controls": "Dokun / tıkla: gez, sorgula, incele · Panel: delil panosu",
+      "source": "Cláudio Drews",
+      "license": "MIT",
+      "licenseFile": "games/mysteryinthesquare/LICENSE",
+      "entry": "games/mysteryinthesquare/index.html",
+      "cover": "covers/mysteryinthesquare.svg",
+      "big": false,
+      "size": 670842,
+      "duration": "20-40 dk / vaka"
     }
   ]
 }

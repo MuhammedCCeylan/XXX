@@ -50,6 +50,8 @@
     playerHint: document.getElementById("player-hint"),
     playerBack: document.getElementById("player-back"),
     playerExit: document.getElementById("player-exit"),
+    gamepadToggle: document.getElementById("player-gamepad-toggle"),
+    fullscreenBtn: document.getElementById("player-fullscreen"),
     exitArcadeBtn: document.getElementById("exit-arcade"),
     toast: document.getElementById("toast")
   };
@@ -137,6 +139,21 @@
     } catch (_) {
       /* noop */
     }
+  }
+
+  function toggleFullscreenSafe() {
+    if (getNativeApi()) return;
+    if (document.fullscreenElement) exitFullscreenSafe();
+    else requestFullscreenSafe();
+  }
+
+  function syncFullscreenUi() {
+    if (!els.fullscreenBtn) return;
+    var active = Boolean(document.fullscreenElement);
+    els.fullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
+    els.fullscreenBtn.title = active ? "Tam ekrandan çık" : "Tam ekran";
+    els.fullscreenBtn.innerHTML =
+      (active ? "⤢" : "⛶") + '<span class="hud-label"> ' + (active ? "Küçült" : "Tam ekran") + "</span>";
   }
 
   function safeReturnUrl() {
@@ -667,6 +684,9 @@
       if (state.loaderTimer) window.clearTimeout(state.loaderTimer);
       els.loader.hidden = true;
       attachFrameKeys(iframe);
+      if (window.__arcadeTouch && typeof window.__arcadeTouch.showForGame === "function") {
+        window.__arcadeTouch.showForGame(state.activeGame, iframe);
+      }
       try {
         if (iframe.contentWindow) iframe.contentWindow.focus();
       } catch (_) {
@@ -696,6 +716,9 @@
     state.loaderTimer = 0;
     if (state.hintTimer) window.clearTimeout(state.hintTimer);
     state.hintTimer = 0;
+    if (window.__arcadeTouch && typeof window.__arcadeTouch.hide === "function") {
+      window.__arcadeTouch.hide();
+    }
     state.iframe = null;
     els.stage.replaceChildren();
     els.loader.hidden = true;
@@ -867,9 +890,21 @@
     });
   }
 
+  if (els.fullscreenBtn) {
+    els.fullscreenBtn.addEventListener("click", function () {
+      toggleFullscreenSafe();
+    });
+  }
+
+  if (window.__arcadeTouch && typeof window.__arcadeTouch.init === "function") {
+    window.__arcadeTouch.init();
+  }
+  syncFullscreenUi();
+
   var hadWindowFullscreen = false;
   document.addEventListener("fullscreenchange", function () {
     var active = Boolean(document.fullscreenElement);
+    syncFullscreenUi();
     if (hadWindowFullscreen && !active && !state.exiting) {
       if (Date.now() - state.lastDirectEscAt > 350) {
         handleEscape("fullscreen");

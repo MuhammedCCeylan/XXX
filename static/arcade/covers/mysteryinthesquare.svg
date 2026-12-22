@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Mystery in the Square">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#020c06"/>
+      <stop offset="0.6" stop-color="#04180b"/>
+      <stop offset="1" stop-color="#010704"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.65">
+      <stop offset="0" stop-color="#1f8a3d" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#1f8a3d" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#5cff8a" fill-opacity="0.05"/>
+    </pattern>
+    <linearGradient id="term" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#072411"/>
+      <stop offset="1" stop-color="#031208"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+
+  <!-- terminal window -->
+  <g>
+    <rect x="34" y="34" width="380" height="292" rx="12" fill="url(#term)" stroke="#2fd35a" stroke-opacity="0.55" stroke-width="2"/>
+    <rect x="34" y="34" width="380" height="34" rx="12" fill="#0b3118"/>
+    <circle cx="58" cy="51" r="5" fill="#ff6b5e"/>
+    <circle cx="76" cy="51" r="5" fill="#ffd166"/>
+    <circle cx="94" cy="51" r="5" fill="#4ade80"/>
+    <text x="190" y="56" font-family="'Courier New', monospace" font-size="12" fill="#7dffa0" letter-spacing="1">mystery@pelotas: ~</text>
+
+    <g font-family="'Courier New', monospace" fill="#4dff7e">
+      <text x="58" y="104" font-size="14" fill="#9dffb0">&gt; praça coronel pedro osório</text>
+      <text x="58" y="130" font-size="12" fill="#2fd35a">23:41 · luzes: 5/9</text>
+      <text x="58" y="164" font-size="15">Mistério na Praça</text>
+      <text x="58" y="188" font-size="15">Mystery in the Square</text>
+      <text x="58" y="226" font-size="12" fill="#7dffa0">&gt; testemunhas: 4</text>
+      <text x="58" y="248" font-size="12" fill="#7dffa0">&gt; pistas: 3</text>
+      <text x="58" y="270" font-size="12" fill="#7dffa0">&gt; suspeitos: 5</text>
+      <text x="58" y="302" font-size="13" fill="#d8ffe2">&gt; acusar antes do apagão_</text>
+    </g>
+  </g>
+
+  <!-- square map / magnifier -->
+  <g transform="translate(478 186)">
+    <circle r="86" fill="#031208" stroke="#2fd35a" stroke-opacity="0.5" stroke-width="2"/>
+    <g stroke="#1f8a3d" stroke-width="1.4" opacity="0.75">
+      <path d="M-86 0H86M0-86V86M-62-62L62 62M62-62L-62 62"/>
+      <circle r="44" fill="none"/>
+    </g>
+    <g fill="#2fd35a">
+      <rect x="-38" y="-30" width="16" height="16" rx="2" opacity="0.8"/>
+      <rect x="12" y="-46" width="20" height="12" rx="2" opacity="0.6"/>
+      <rect x="-16" y="16" width="22" height="18" rx="2" opacity="0.75"/>
+      <rect x="34" y="14" width="12" height="12" rx="2" opacity="0.55"/>
+      <circle cx="-4" cy="-6" r="5" fill="#ff6b5e"/>
+    </g>
+    <g fill="none" stroke="#9dffb0" stroke-width="5" stroke-linecap="round">
+      <circle cx="8" cy="-8" r="34"/>
+      <path d="M33 17L58 42"/>
+    </g>
+    <circle cx="8" cy="-8" r="30" fill="#5cff8a" fill-opacity="0.08"/>
+  </g>
+
+  <!-- streetlights going dark -->
+  <g>
+    <circle cx="444" cy="74" r="16" fill="#ffd166" fill-opacity="0.25"/>
+    <circle cx="444" cy="74" r="4" fill="#ffd166"/>
+    <circle cx="602" cy="92" r="4" fill="#2fd35a" fill-opacity="0.6"/>
+    <circle cx="602" cy="300" r="4" fill="#2fd35a" fill-opacity="0.4"/>
+  </g>
+
+  <rect width="640" height="360" fill="url(#scan)"/>
+  <rect width="640" height="360" fill="none" stroke="#4dff7e" stroke-opacity="0.12" stroke-width="2"/>
+</svg>
