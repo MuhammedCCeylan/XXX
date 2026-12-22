@@ -104,6 +104,29 @@
     background: rgba(127, 29, 29, 0.35); color: #fecaca; font-size: 12.5px; line-height: 1.45;
   }
   #error-box[hidden] { display: none; }
+  #gh-roms-panel { margin-bottom: 14px; }
+  #gh-roms-panel[hidden] { display: none; }
+  .gh-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .gh-head h2 { margin: 0; }
+  .gh-count { font-size: 11px; color: var(--muted); font-weight: 700; flex: none; }
+  #gh-roms-status { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  #gh-roms-list { display: flex; flex-direction: column; gap: 8px; }
+  .gh-rom-btn {
+    appearance: none; width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+    border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; cursor: pointer;
+    background: rgba(2, 6, 23, 0.6); color: var(--text); font: inherit;
+  }
+  .gh-rom-btn:hover { border-color: rgba(56, 189, 248, 0.6); }
+  .gh-rom-btn:disabled { opacity: 0.6; cursor: wait; }
+  .gh-rom-ico { font-size: 20px; flex: none; }
+  .gh-rom-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .gh-rom-name { font-size: 13px; font-weight: 700; word-break: break-all; }
+  .gh-rom-meta { font-size: 11px; color: var(--muted); word-break: break-all; }
+  .gh-badge {
+    flex: none; font-size: 10.5px; font-weight: 800; color: #bae6fd;
+    border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px; padding: 3px 8px;
+  }
+  .gh-foot { margin-top: 8px; display: flex; justify-content: flex-end; }
   @media (max-width: 620px) {
     .systems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     header.top h1 { font-size: 17px; }
@@ -122,6 +145,18 @@
       <p>PS1 · N64 · GBA · SNES — tarayıcıda, çevrimdışı</p>
     </div>
   </header>
+
+  <section class="panel" id="gh-roms-panel" aria-label="GitHub ROM kütüphanesi">
+    <div class="gh-head">
+      <h2>GitHub ROM kütüphanesi</h2>
+      <span class="gh-count" id="gh-roms-count"></span>
+    </div>
+    <p id="gh-roms-status">ROM kütüphanesi yükleniyor…</p>
+    <div id="gh-roms-list"></div>
+    <div class="gh-foot">
+      <button type="button" class="ghost" id="gh-roms-refresh">Yenile</button>
+    </div>
+  </section>
 
   <section class="panel" id="picker" aria-label="Sistem ve ROM seçimi">
     <h2>1 · Sistemi seç</h2>
@@ -195,6 +230,27 @@
     mupen64plus_next: "N64",
     pcsx_rearmed: "PS1"
   };
+  var CORE_ICON = {
+    mgba: "🎮",
+    snes9x: "👾",
+    mupen64plus_next: "🚀",
+    pcsx_rearmed: "💿"
+  };
+  var ROM_EXT_CORE = {
+    ".gba": "mgba",
+    ".gb": "mgba",
+    ".gbc": "mgba",
+    ".sfc": "snes9x",
+    ".smc": "snes9x",
+    ".z64": "mupen64plus_next",
+    ".n64": "mupen64plus_next",
+    ".v64": "mupen64plus_next",
+    ".chd": "pcsx_rearmed",
+    ".pbp": "pcsx_rearmed",
+    ".img": "pcsx_rearmed"
+  };
+  var ROM_LIBRARY_MANIFEST = "../../../../roms/manifest.json";
+  var ROM_LIBRARY_BASE = "../../../../roms/";
 
   var els = {
     cards: Array.prototype.slice.call(document.querySelectorAll(".sys-card")),
@@ -208,6 +264,11 @@
     startBtn: document.getElementById("start-btn"),
     errorBox: document.getElementById("error-box"),
     picker: document.getElementById("picker"),
+    ghPanel: document.getElementById("gh-roms-panel"),
+    ghList: document.getElementById("gh-roms-list"),
+    ghStatus: document.getElementById("gh-roms-status"),
+    ghCount: document.getElementById("gh-roms-count"),
+    ghRefresh: document.getElementById("gh-roms-refresh"),
     play: document.getElementById("play"),
     gameTitle: document.getElementById("game-title"),
     changeRom: document.getElementById("change-rom"),
@@ -240,6 +301,136 @@
     if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB";
     if (bytes >= 1024) return Math.round(bytes / 1024) + " KB";
     return bytes + " B";
+  }
+
+  function coreForFile(name) {
+    var clean = String(name || "").split("?")[0].split("#")[0];
+    var dot = clean.lastIndexOf(".");
+    if (dot < 0) return "";
+    return ROM_EXT_CORE[clean.slice(dot).toLowerCase()] || "";
+  }
+
+  function safeRomPath(raw) {
+    var rel = String(raw || "").replace(/\\/g, "/").replace(/^\/+/, "");
+    if (!rel || rel.indexOf("..") !== -1 || rel.indexOf("://") !== -1) return "";
+    var parts = rel.split("/");
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i] || parts[i] === "." || parts[i] === "..") return "";
+    }
+    return rel;
+  }
+
+  function setGhStatus(text) {
+    if (els.ghStatus) els.ghStatus.textContent = text;
+  }
+
+  function renderRomLibrary(roms) {
+    if (!els.ghList) return;
+    els.ghList.textContent = "";
+    var valid = [];
+    (roms || []).forEach(function (item) {
+      if (!item || typeof item.file !== "string") return;
+      var rel = safeRomPath(item.file);
+      var core = coreForFile(rel);
+      if (!rel || !core) return;
+      valid.push({
+        file: rel,
+        name: (typeof item.name === "string" && item.name) ? item.name : rel.split("/").pop(),
+        size: Number(item.size) || 0,
+        core: core
+      });
+    });
+    if (els.ghCount) els.ghCount.textContent = valid.length ? (valid.length + " ROM") : "";
+    if (!valid.length) {
+      setGhStatus("Henüz ROM yok. GitHub'daki roms/ klasörüne ROM ekleyince otomatik burada görünür.");
+      return;
+    }
+    setGhStatus("roms/ klasöründen otomatik algılandı · dokununca yüklenip başlar");
+    valid.forEach(function (rom) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gh-rom-btn";
+      btn.setAttribute("data-rom-file", rom.file);
+      btn.setAttribute("data-rom-core", rom.core);
+      var ico = document.createElement("span");
+      ico.className = "gh-rom-ico";
+      ico.setAttribute("aria-hidden", "true");
+      ico.textContent = CORE_ICON[rom.core] || "🎮";
+      var main = document.createElement("span");
+      main.className = "gh-rom-main";
+      var nm = document.createElement("span");
+      nm.className = "gh-rom-name";
+      nm.textContent = rom.name;
+      var meta = document.createElement("span");
+      meta.className = "gh-rom-meta";
+      meta.textContent = rom.file + (rom.size ? " · " + formatSize(rom.size) : "");
+      main.appendChild(nm);
+      main.appendChild(meta);
+      var badge = document.createElement("span");
+      badge.className = "gh-badge";
+      badge.textContent = CORE_LABEL[rom.core] || rom.core;
+      btn.appendChild(ico);
+      btn.appendChild(main);
+      btn.appendChild(badge);
+      btn.addEventListener("click", function () {
+        launchLibraryRom(rom, btn);
+      });
+      els.ghList.appendChild(btn);
+    });
+  }
+
+  async function launchLibraryRom(rom, btn) {
+    if (state.started) return;
+    clearError();
+    var rel = safeRomPath(rom.file);
+    var core = coreForFile(rel);
+    if (!rel || !core) {
+      showError("ROM yolu veya uzantısı geçersiz.");
+      return;
+    }
+    var buttons = els.ghList ? Array.prototype.slice.call(els.ghList.querySelectorAll("button")) : [];
+    buttons.forEach(function (b) { b.disabled = true; });
+    setGhStatus("ROM indiriliyor: " + rom.name + "…");
+    try {
+      var encoded = rel.split("/").map(encodeURIComponent).join("/");
+      var resp = await fetch(ROM_LIBRARY_BASE + encoded, { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var blob = await resp.blob();
+      if (!blob.size) throw new Error("dosya boş");
+      if (state.romUrl) {
+        try { URL.revokeObjectURL(state.romUrl); } catch (_) { /* noop */ }
+      }
+      state.core = core;
+      state.romUrl = URL.createObjectURL(blob);
+      state.romFileName = rom.name;
+      state.biosUrl = null;
+      els.cards.forEach(function (c) {
+        c.setAttribute("aria-checked", c.getAttribute("data-core") === core ? "true" : "false");
+      });
+      buttons.forEach(function (b) { b.disabled = false; });
+      startGame();
+    } catch (err) {
+      setGhStatus("ROM indirilemedi: " + rom.name + " (" + (err && err.message ? err.message : "hata") + ")");
+      buttons.forEach(function (b) { b.disabled = false; });
+      showError("ROM dosyası GitHub'dan alınamadı. Sayfayı yenileyip tekrar dene.");
+    }
+  }
+
+  async function loadGithubRoms() {
+    if (!els.ghList || !els.ghStatus) return;
+    els.ghList.textContent = "";
+    if (els.ghCount) els.ghCount.textContent = "";
+    setGhStatus("ROM kütüphanesi yükleniyor…");
+    try {
+      var resp = await fetch(ROM_LIBRARY_MANIFEST + "?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var data = await resp.json();
+      renderRomLibrary(data && Array.isArray(data.roms) ? data.roms : []);
+    } catch (_) {
+      els.ghList.textContent = "";
+      if (els.ghCount) els.ghCount.textContent = "";
+      setGhStatus("ROM kütüphanesi bulunamadı (roms/manifest.json). GitHub'da roms/ klasörüne ROM eklenince otomatik güncellenir.");
+    }
   }
 
   function selectSystem(card) {
@@ -316,6 +507,7 @@
     state.started = true;
     clearError();
     els.picker.hidden = true;
+    if (els.ghPanel) els.ghPanel.hidden = true;
     els.play.hidden = false;
     els.gameTitle.textContent = (CORE_LABEL[state.core] || state.core) + " · " + state.romFileName;
     els.loading.hidden = false;
@@ -348,6 +540,7 @@
       els.loading.hidden = true;
       els.loadingText.textContent = "";
       els.picker.hidden = false;
+      if (els.ghPanel) els.ghPanel.hidden = false;
       els.play.hidden = true;
       state.started = false;
       showError("EmulatorJS yüklenemedi (data/loader.js bulunamadı).");
@@ -365,6 +558,8 @@
   els.changeRom.addEventListener("click", function () {
     window.location.reload();
   });
+  if (els.ghRefresh) els.ghRefresh.addEventListener("click", loadGithubRoms);
+  loadGithubRoms();
 })();
 </script>
 </body>

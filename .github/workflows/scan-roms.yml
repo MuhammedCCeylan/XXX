@@ -1,0 +1,40 @@
+name: Scan Arcade ROMs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "roms/**"
+      - "!roms/manifest.json"
+      - ".github/workflows/scan-roms.yml"
+      - ".github/scripts/scan_roms.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scan-arcade-roms
+  cancel-in-progress: false
+
+jobs:
+  scan-roms:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan roms and update manifest
+        run: python3 .github/scripts/scan_roms.py
+
+      - name: Commit manifest
+        run: |
+          if git diff --quiet -- roms/manifest.json; then
+            echo "manifest.json is already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roms/manifest.json
+          git commit -m "Auto-scan arcade ROM library"
+          git push
