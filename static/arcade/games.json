@@ -527,6 +527,32 @@
       "duration": "15-30 dk"
     },
     {
+      "id": "emulatorjs",
+      "title": "EmulatorJS — Retro Konsol",
+      "category": "Emülatör",
+      "tags": [
+        "Emülatör",
+        "Retro",
+        "PS1",
+        "N64",
+        "GBA",
+        "SNES",
+        "Mobil"
+      ],
+      "icon": "🕹️",
+      "tagline": "PS1, N64, GBA ve SNES oyunlarını tarayıcıda oynat",
+      "description": "EmulatorJS 4.2.3 tabanlı çevrimdışı retro konsol: Game Boy Advance, Super Nintendo, Nintendo 64 ve PlayStation çekirdekleri pakete dahildir. Kendi yasal ROM dosyanı cihazından seçersin; dosya sunucuya yüklenmez, yalnızca tarayıcıda açılır. Mobilde dokunmatik sanal gamepad otomatik görünür.",
+      "controls": "Sistem seç → ROM dosyası seç → Başlat · Dokunmatik: sanal gamepad · Masaüstü: klavye/gamepad",
+      "source": "EmulatorJS (EmulatorJS/EmulatorJS)",
+      "license": "GPL-3.0",
+      "licenseFile": "games/emulatorjs/LICENSE",
+      "entry": "games/emulatorjs/index.html",
+      "cover": "covers/emulatorjs.svg",
+      "big": true,
+      "size": 20329632,
+      "duration": "Sınırsız · ROM'a bağlı"
+    },
+    {
       "id": "luanti",
       "packId": "luanti",
       "title": "Luanti (Minetest)",
