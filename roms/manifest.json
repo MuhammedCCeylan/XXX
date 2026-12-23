@@ -16,6 +16,13 @@
   ],
   "roms": [
     {
+      "file": "donkey-kong-country-3.gba",
+      "name": "donkey-kong-country-3.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
       "file": "ucity.gbc",
       "name": "ucity.gbc",
       "core": "mgba",
