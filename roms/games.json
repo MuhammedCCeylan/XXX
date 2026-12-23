@@ -1,0 +1,502 @@
+[
+  {
+    "title": "Pokemon - Emerald Version",
+    "core": "gba",
+    "file": "roms/pokemon-emerald-version.gba"
+  },
+  {
+    "title": "Pokemon - FireRed Version",
+    "core": "gba",
+    "file": "roms/pokemon-firered-version.gba"
+  },
+  {
+    "title": "Pokemon - LeafGreen Version",
+    "core": "gba",
+    "file": "roms/pokemon-leafgreen-version.gba"
+  },
+  {
+    "title": "Pokemon - Ruby Version",
+    "core": "gba",
+    "file": "roms/pokemon-ruby-version.gba"
+  },
+  {
+    "title": "Pokemon - Sapphire Version",
+    "core": "gba",
+    "file": "roms/pokemon-sapphire-version.gba"
+  },
+  {
+    "title": "Pokemon Mystery Dungeon - Red Rescue Team",
+    "core": "gba",
+    "file": "roms/pokemon-mystery-dungeon-red-rescue-team.gba"
+  },
+  {
+    "title": "Pokemon Pinball - Ruby & Sapphire",
+    "core": "gba",
+    "file": "roms/pokemon-pinball-ruby-sapphire.gba"
+  },
+  {
+    "title": "Golden Sun",
+    "core": "gba",
+    "file": "roms/golden-sun.gba"
+  },
+  {
+    "title": "Golden Sun - The Lost Age",
+    "core": "gba",
+    "file": "roms/golden-sun-the-lost-age.gba"
+  },
+  {
+    "title": "Fire Emblem",
+    "core": "gba",
+    "file": "roms/fire-emblem.gba"
+  },
+  {
+    "title": "Fire Emblem - The Sacred Stones",
+    "core": "gba",
+    "file": "roms/fire-emblem-the-sacred-stones.gba"
+  },
+  {
+    "title": "Advance Wars",
+    "core": "gba",
+    "file": "roms/advance-wars.gba"
+  },
+  {
+    "title": "Advance Wars 2 - Black Hole Rising",
+    "core": "gba",
+    "file": "roms/advance-wars-2-black-hole-rising.gba"
+  },
+  {
+    "title": "Final Fantasy Tactics Advance",
+    "core": "gba",
+    "file": "roms/final-fantasy-tactics-advance.gba"
+  },
+  {
+    "title": "Final Fantasy I & II - Dawn of Souls",
+    "core": "gba",
+    "file": "roms/final-fantasy-i-ii-dawn-of-souls.gba"
+  },
+  {
+    "title": "Final Fantasy IV Advance",
+    "core": "gba",
+    "file": "roms/final-fantasy-iv-advance.gba"
+  },
+  {
+    "title": "Final Fantasy V Advance",
+    "core": "gba",
+    "file": "roms/final-fantasy-v-advance.gba"
+  },
+  {
+    "title": "Final Fantasy VI Advance",
+    "core": "gba",
+    "file": "roms/final-fantasy-vi-advance.gba"
+  },
+  {
+    "title": "Mario & Luigi - Superstar Saga",
+    "core": "gba",
+    "file": "roms/mario-luigi-superstar-saga.gba"
+  },
+  {
+    "title": "Kingdom Hearts - Chain of Memories",
+    "core": "gba",
+    "file": "roms/kingdom-hearts-chain-of-memories.gba"
+  },
+  {
+    "title": "Tactics Ogre - The Knight of Lodis",
+    "core": "gba",
+    "file": "roms/tactics-ogre-the-knight-of-lodis.gba"
+  },
+  {
+    "title": "Tales of Phantasia",
+    "core": "gba",
+    "file": "roms/tales-of-phantasia.gba"
+  },
+  {
+    "title": "Sword of Mana",
+    "core": "gba",
+    "file": "roms/sword-of-mana.gba"
+  },
+  {
+    "title": "Summon Night - Swordcraft Story",
+    "core": "gba",
+    "file": "roms/summon-night-swordcraft-story.gba"
+  },
+  {
+    "title": "Summon Night - Swordcraft Story 2",
+    "core": "gba",
+    "file": "roms/summon-night-swordcraft-story-2.gba"
+  },
+  {
+    "title": "Harvest Moon - Friends of Mineral Town",
+    "core": "gba",
+    "file": "roms/harvest-moon-friends-of-mineral-town.gba"
+  },
+  {
+    "title": "Shining Force - Resurrection of the Dark Dragon",
+    "core": "gba",
+    "file": "roms/shining-force-resurrection-of-the-dark-dragon.gba"
+  },
+  {
+    "title": "Breath of Fire II",
+    "core": "gba",
+    "file": "roms/breath-of-fire-ii.gba"
+  },
+  {
+    "title": "Riviera - The Promised Land",
+    "core": "gba",
+    "file": "roms/riviera-the-promised-land.gba"
+  },
+  {
+    "title": "Yggdra Union - We'll Never Fight Alone",
+    "core": "gba",
+    "file": "roms/yggdra-union-we-ll-never-fight-alone.gba"
+  },
+  {
+    "title": "Megaman - Battle Network 3 - Blue Version",
+    "core": "gba",
+    "file": "roms/megaman-battle-network-3-blue-version.gba"
+  },
+  {
+    "title": "Megaman - Battle Network 6 - Cybeast Gregar",
+    "core": "gba",
+    "file": "roms/megaman-battle-network-6-cybeast-gregar.gba"
+  },
+  {
+    "title": "Dragon Ball Z - The Legacy of Goku II",
+    "core": "gba",
+    "file": "roms/dragon-ball-z-the-legacy-of-goku-ii.gba"
+  },
+  {
+    "title": "Dragon Ball Z - Buu's Fury",
+    "core": "gba",
+    "file": "roms/dragon-ball-z-buu-s-fury.gba"
+  },
+  {
+    "title": "Baldur's Gate - Dark Alliance",
+    "core": "gba",
+    "file": "roms/baldur-s-gate-dark-alliance.gba"
+  },
+  {
+    "title": "Legend of Zelda, The - The Minish Cap",
+    "core": "gba",
+    "file": "roms/legend-of-zelda-the-the-minish-cap.gba"
+  },
+  {
+    "title": "Legend of Zelda, The - A Link to the Past & Four Swords",
+    "core": "gba",
+    "file": "roms/legend-of-zelda-the-a-link-to-the-past-four-swords.gba"
+  },
+  {
+    "title": "Metroid Fusion",
+    "core": "gba",
+    "file": "roms/metroid-fusion.gba"
+  },
+  {
+    "title": "Metroid - Zero Mission",
+    "core": "gba",
+    "file": "roms/metroid-zero-mission.gba"
+  },
+  {
+    "title": "Castlevania - Aria of Sorrow",
+    "core": "gba",
+    "file": "roms/castlevania-aria-of-sorrow.gba"
+  },
+  {
+    "title": "Castlevania - Circle of the Moon",
+    "core": "gba",
+    "file": "roms/castlevania-circle-of-the-moon.gba"
+  },
+  {
+    "title": "Castlevania - Harmony of Dissonance",
+    "core": "gba",
+    "file": "roms/castlevania-harmony-of-dissonance.gba"
+  },
+  {
+    "title": "Megaman Zero",
+    "core": "gba",
+    "file": "roms/megaman-zero.gba"
+  },
+  {
+    "title": "Megaman Zero 2",
+    "core": "gba",
+    "file": "roms/megaman-zero-2.gba"
+  },
+  {
+    "title": "Megaman Zero 3",
+    "core": "gba",
+    "file": "roms/megaman-zero-3.gba"
+  },
+  {
+    "title": "Megaman Zero 4",
+    "core": "gba",
+    "file": "roms/megaman-zero-4.gba"
+  },
+  {
+    "title": "Megaman & Bass",
+    "core": "gba",
+    "file": "roms/megaman-bass.gba"
+  },
+  {
+    "title": "Astro Boy - Omega Factor",
+    "core": "gba",
+    "file": "roms/astro-boy-omega-factor.gba"
+  },
+  {
+    "title": "Gunstar Super Heroes",
+    "core": "gba",
+    "file": "roms/gunstar-super-heroes.gba"
+  },
+  {
+    "title": "Metal Slug Advance",
+    "core": "gba",
+    "file": "roms/metal-slug-advance.gba"
+  },
+  {
+    "title": "Ninja Five-0",
+    "core": "gba",
+    "file": "roms/ninja-five-0.gba"
+  },
+  {
+    "title": "Contra Advance - The Alien Wars EX",
+    "core": "gba",
+    "file": "roms/contra-advance-the-alien-wars-ex.gba"
+  },
+  {
+    "title": "Dragon Ball - Advanced Adventure",
+    "core": "gba",
+    "file": "roms/dragon-ball-advanced-adventure.gba"
+  },
+  {
+    "title": "River City Ransom EX",
+    "core": "gba",
+    "file": "roms/river-city-ransom-ex.gba"
+  },
+  {
+    "title": "Final Fight One",
+    "core": "gba",
+    "file": "roms/final-fight-one.gba"
+  },
+  {
+    "title": "Iridion II",
+    "core": "gba",
+    "file": "roms/iridion-ii.gba"
+  },
+  {
+    "title": "Super Mario Advance",
+    "core": "gba",
+    "file": "roms/super-mario-advance.gba"
+  },
+  {
+    "title": "Super Mario Advance 2 - Super Mario World",
+    "core": "gba",
+    "file": "roms/super-mario-advance-2-super-mario-world.gba"
+  },
+  {
+    "title": "Super Mario Advance 3 - Yoshi's Island",
+    "core": "gba",
+    "file": "roms/super-mario-advance-3-yoshi-s-island.gba"
+  },
+  {
+    "title": "Super Mario Advance 4 - Super Mario Bros. 3",
+    "core": "gba",
+    "file": "roms/super-mario-advance-4-super-mario-bros-3.gba"
+  },
+  {
+    "title": "Mario vs. Donkey Kong",
+    "core": "gba",
+    "file": "roms/mario-vs-donkey-kong.gba"
+  },
+  {
+    "title": "Wario Land 4",
+    "core": "gba",
+    "file": "roms/wario-land-4.gba"
+  },
+  {
+    "title": "WarioWare, Inc. - Mega Microgame$!",
+    "core": "gba",
+    "file": "roms/warioware-inc-mega-microgame.gba"
+  },
+  {
+    "title": "Donkey Kong Country",
+    "core": "gba",
+    "file": "roms/donkey-kong-country.gba"
+  },
+  {
+    "title": "Donkey Kong Country 2",
+    "core": "gba",
+    "file": "roms/donkey-kong-country-2.gba"
+  },
+  {
+    "title": "Donkey Kong Country 3",
+    "core": "gba",
+    "file": "roms/donkey-kong-country-3.gba"
+  },
+  {
+    "title": "Kirby & The Amazing Mirror",
+    "core": "gba",
+    "file": "roms/kirby-the-amazing-mirror.gba"
+  },
+  {
+    "title": "Kirby - Nightmare in Dream Land",
+    "core": "gba",
+    "file": "roms/kirby-nightmare-in-dream-land.gba"
+  },
+  {
+    "title": "Sonic Advance",
+    "core": "gba",
+    "file": "roms/sonic-advance.gba"
+  },
+  {
+    "title": "Sonic Advance 2",
+    "core": "gba",
+    "file": "roms/sonic-advance-2.gba"
+  },
+  {
+    "title": "Sonic Advance 3",
+    "core": "gba",
+    "file": "roms/sonic-advance-3.gba"
+  },
+  {
+    "title": "Sonic Battle",
+    "core": "gba",
+    "file": "roms/sonic-battle.gba"
+  },
+  {
+    "title": "Drill Dozer",
+    "core": "gba",
+    "file": "roms/drill-dozer.gba"
+  },
+  {
+    "title": "Klonoa - Empire of Dreams",
+    "core": "gba",
+    "file": "roms/klonoa-empire-of-dreams.gba"
+  },
+  {
+    "title": "Klonoa 2 - Dream Champ Tournament",
+    "core": "gba",
+    "file": "roms/klonoa-2-dream-champ-tournament.gba"
+  },
+  {
+    "title": "Crash Bandicoot - The Huge Adventure",
+    "core": "gba",
+    "file": "roms/crash-bandicoot-the-huge-adventure.gba"
+  },
+  {
+    "title": "Crash Bandicoot 2 - N-Tranced",
+    "core": "gba",
+    "file": "roms/crash-bandicoot-2-n-tranced.gba"
+  },
+  {
+    "title": "Rayman 3",
+    "core": "gba",
+    "file": "roms/rayman-3.gba"
+  },
+  {
+    "title": "Apotris",
+    "core": "gba",
+    "file": "roms/apotris.gba"
+  },
+  {
+    "title": "Celeste Classic",
+    "core": "gba",
+    "file": "roms/celeste-classic.gba"
+  },
+  {
+    "title": "Mario Kart - Super Circuit",
+    "core": "gba",
+    "file": "roms/mario-kart-super-circuit.gba"
+  },
+  {
+    "title": "Mario Golf - Advance Tour",
+    "core": "gba",
+    "file": "roms/mario-golf-advance-tour.gba"
+  },
+  {
+    "title": "Mario Tennis - Power Tour",
+    "core": "gba",
+    "file": "roms/mario-tennis-power-tour.gba"
+  },
+  {
+    "title": "F-Zero - GP Legend",
+    "core": "gba",
+    "file": "roms/f-zero-gp-legend.gba"
+  },
+  {
+    "title": "F-Zero - Maximum Velocity",
+    "core": "gba",
+    "file": "roms/f-zero-maximum-velocity.gba"
+  },
+  {
+    "title": "Need for Speed - Underground 2",
+    "core": "gba",
+    "file": "roms/need-for-speed-underground-2.gba"
+  },
+  {
+    "title": "Need for Speed - Most Wanted",
+    "core": "gba",
+    "file": "roms/need-for-speed-most-wanted.gba"
+  },
+  {
+    "title": "Grand Theft Auto",
+    "core": "gba",
+    "file": "roms/grand-theft-auto.gba"
+  },
+  {
+    "title": "Max Payne",
+    "core": "gba",
+    "file": "roms/max-payne.gba"
+  },
+  {
+    "title": "Doom",
+    "core": "gba",
+    "file": "roms/doom.gba"
+  },
+  {
+    "title": "Doom II",
+    "core": "gba",
+    "file": "roms/doom-ii.gba"
+  },
+  {
+    "title": "Duke Nukem Advance",
+    "core": "gba",
+    "file": "roms/duke-nukem-advance.gba"
+  },
+  {
+    "title": "Street Fighter Alpha 3",
+    "core": "gba",
+    "file": "roms/street-fighter-alpha-3.gba"
+  },
+  {
+    "title": "Super Street Fighter II Turbo - Revival",
+    "core": "gba",
+    "file": "roms/super-street-fighter-ii-turbo-revival.gba"
+  },
+  {
+    "title": "Tekken Advance",
+    "core": "gba",
+    "file": "roms/tekken-advance.gba"
+  },
+  {
+    "title": "Mortal Kombat - Tournament Edition",
+    "core": "gba",
+    "file": "roms/mortal-kombat-tournament-edition.gba"
+  },
+  {
+    "title": "Guilty Gear X - Advance Edition",
+    "core": "gba",
+    "file": "roms/guilty-gear-x-advance-edition.gba"
+  },
+  {
+    "title": "Tony Hawk's Pro Skater 2",
+    "core": "gba",
+    "file": "roms/tony-hawk-s-pro-skater-2.gba"
+  },
+  {
+    "title": "Tony Hawk's Underground 2",
+    "core": "gba",
+    "file": "roms/tony-hawk-s-underground-2.gba"
+  },
+  {
+    "title": "Yu-Gi-Oh! - Ultimate Masters - World Championship Tournament 2006",
+    "core": "gba",
+    "file": "roms/yu-gi-oh-ultimate-masters-world-championship-tournament-2006.gba"
+  }
+]
