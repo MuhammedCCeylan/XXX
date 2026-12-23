@@ -16,6 +16,104 @@
   ],
   "roms": [
     {
+      "file": "advance-wars-2-black-hole-rising.gba",
+      "name": "advance-wars-2-black-hole-rising.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "advance-wars.gba",
+      "name": "advance-wars.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "apotris.gba",
+      "name": "apotris.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "astro-boy-omega-factor.gba",
+      "name": "astro-boy-omega-factor.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "baldur-s-gate-dark-alliance.gba",
+      "name": "baldur-s-gate-dark-alliance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "breath-of-fire-ii.gba",
+      "name": "breath-of-fire-ii.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "castlevania-aria-of-sorrow.gba",
+      "name": "castlevania-aria-of-sorrow.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "castlevania-circle-of-the-moon.gba",
+      "name": "castlevania-circle-of-the-moon.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "castlevania-harmony-of-dissonance.gba",
+      "name": "castlevania-harmony-of-dissonance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "celeste-classic.gba",
+      "name": "celeste-classic.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 5418424
+    },
+    {
+      "file": "contra-advance-the-alien-wars-ex.gba",
+      "name": "contra-advance-the-alien-wars-ex.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "crash-bandicoot-2-n-tranced.gba",
+      "name": "crash-bandicoot-2-n-tranced.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "crash-bandicoot-the-huge-adventure.gba",
+      "name": "crash-bandicoot-the-huge-adventure.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "donkey-kong-country-2.gba",
+      "name": "donkey-kong-country-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
       "file": "donkey-kong-country-3.gba",
       "name": "donkey-kong-country-3.gba",
       "core": "mgba",
@@ -23,11 +121,606 @@
       "size": 16777216
     },
     {
+      "file": "donkey-kong-country.gba",
+      "name": "donkey-kong-country.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "doom-ii.gba",
+      "name": "doom-ii.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "doom.gba",
+      "name": "doom.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "dragon-ball-advanced-adventure.gba",
+      "name": "dragon-ball-advanced-adventure.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "dragon-ball-z-buu-s-fury.gba",
+      "name": "dragon-ball-z-buu-s-fury.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "dragon-ball-z-the-legacy-of-goku-ii.gba",
+      "name": "dragon-ball-z-the-legacy-of-goku-ii.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "drill-dozer.gba",
+      "name": "drill-dozer.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "duke-nukem-advance.gba",
+      "name": "duke-nukem-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "f-zero-gp-legend.gba",
+      "name": "f-zero-gp-legend.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "f-zero-maximum-velocity.gba",
+      "name": "f-zero-maximum-velocity.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "final-fantasy-i-ii-dawn-of-souls.gba",
+      "name": "final-fantasy-i-ii-dawn-of-souls.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "final-fantasy-iv-advance.gba",
+      "name": "final-fantasy-iv-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "final-fantasy-tactics-advance.gba",
+      "name": "final-fantasy-tactics-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "final-fantasy-v-advance.gba",
+      "name": "final-fantasy-v-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "final-fantasy-vi-advance.gba",
+      "name": "final-fantasy-vi-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "final-fight-one.gba",
+      "name": "final-fight-one.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "fire-emblem-the-sacred-stones.gba",
+      "name": "fire-emblem-the-sacred-stones.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "fire-emblem.gba",
+      "name": "fire-emblem.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "golden-sun-the-lost-age.gba",
+      "name": "golden-sun-the-lost-age.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "golden-sun.gba",
+      "name": "golden-sun.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "grand-theft-auto.gba",
+      "name": "grand-theft-auto.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "guilty-gear-x-advance-edition.gba",
+      "name": "guilty-gear-x-advance-edition.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "gunstar-super-heroes.gba",
+      "name": "gunstar-super-heroes.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "harvest-moon-friends-of-mineral-town.gba",
+      "name": "harvest-moon-friends-of-mineral-town.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "iridion-ii.gba",
+      "name": "iridion-ii.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "kingdom-hearts-chain-of-memories.gba",
+      "name": "kingdom-hearts-chain-of-memories.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 33554432
+    },
+    {
+      "file": "kirby-nightmare-in-dream-land.gba",
+      "name": "kirby-nightmare-in-dream-land.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "kirby-the-amazing-mirror.gba",
+      "name": "kirby-the-amazing-mirror.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "klonoa-2-dream-champ-tournament.gba",
+      "name": "klonoa-2-dream-champ-tournament.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "klonoa-empire-of-dreams.gba",
+      "name": "klonoa-empire-of-dreams.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "legend-of-zelda-the-a-link-to-the-past-four-swords.gba",
+      "name": "legend-of-zelda-the-a-link-to-the-past-four-swords.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "legend-of-zelda-the-the-minish-cap.gba",
+      "name": "legend-of-zelda-the-the-minish-cap.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "mario-golf-advance-tour.gba",
+      "name": "mario-golf-advance-tour.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "mario-kart-super-circuit.gba",
+      "name": "mario-kart-super-circuit.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "mario-luigi-superstar-saga.gba",
+      "name": "mario-luigi-superstar-saga.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "mario-tennis-power-tour.gba",
+      "name": "mario-tennis-power-tour.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "mario-vs-donkey-kong.gba",
+      "name": "mario-vs-donkey-kong.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "max-payne.gba",
+      "name": "max-payne.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "megaman-bass.gba",
+      "name": "megaman-bass.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "megaman-battle-network-3-blue-version.gba",
+      "name": "megaman-battle-network-3-blue-version.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "megaman-battle-network-6-cybeast-gregar.gba",
+      "name": "megaman-battle-network-6-cybeast-gregar.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "megaman-zero-2.gba",
+      "name": "megaman-zero-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "megaman-zero-3.gba",
+      "name": "megaman-zero-3.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "megaman-zero-4.gba",
+      "name": "megaman-zero-4.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "megaman-zero.gba",
+      "name": "megaman-zero.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "metal-slug-advance.gba",
+      "name": "metal-slug-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "metroid-fusion.gba",
+      "name": "metroid-fusion.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "metroid-zero-mission.gba",
+      "name": "metroid-zero-mission.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "mortal-kombat-tournament-edition.gba",
+      "name": "mortal-kombat-tournament-edition.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "need-for-speed-most-wanted.gba",
+      "name": "need-for-speed-most-wanted.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "need-for-speed-underground-2.gba",
+      "name": "need-for-speed-underground-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "ninja-five-0.gba",
+      "name": "ninja-five-0.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "pokemon-emerald-version.gba",
+      "name": "pokemon-emerald-version.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "pokemon-firered-version.gba",
+      "name": "pokemon-firered-version.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "pokemon-leafgreen-version.gba",
+      "name": "pokemon-leafgreen-version.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "pokemon-mystery-dungeon-red-rescue-team.gba",
+      "name": "pokemon-mystery-dungeon-red-rescue-team.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 33554432
+    },
+    {
+      "file": "pokemon-pinball-ruby-sapphire.gba",
+      "name": "pokemon-pinball-ruby-sapphire.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "pokemon-ruby-version.gba",
+      "name": "pokemon-ruby-version.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "pokemon-sapphire-version.gba",
+      "name": "pokemon-sapphire-version.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "rayman-3.gba",
+      "name": "rayman-3.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "river-city-ransom-ex.gba",
+      "name": "river-city-ransom-ex.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "riviera-the-promised-land.gba",
+      "name": "riviera-the-promised-land.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 33554432
+    },
+    {
+      "file": "shining-force-resurrection-of-the-dark-dragon.gba",
+      "name": "shining-force-resurrection-of-the-dark-dragon.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "sonic-advance-2.gba",
+      "name": "sonic-advance-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "sonic-advance-3.gba",
+      "name": "sonic-advance-3.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "sonic-advance.gba",
+      "name": "sonic-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "sonic-battle.gba",
+      "name": "sonic-battle.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "street-fighter-alpha-3.gba",
+      "name": "street-fighter-alpha-3.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "summon-night-swordcraft-story-2.gba",
+      "name": "summon-night-swordcraft-story-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "summon-night-swordcraft-story.gba",
+      "name": "summon-night-swordcraft-story.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "super-mario-advance-2-super-mario-world.gba",
+      "name": "super-mario-advance-2-super-mario-world.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "super-mario-advance-3-yoshi-s-island.gba",
+      "name": "super-mario-advance-3-yoshi-s-island.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "super-mario-advance-4-super-mario-bros-3.gba",
+      "name": "super-mario-advance-4-super-mario-bros-3.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "super-mario-advance.gba",
+      "name": "super-mario-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 4194304
+    },
+    {
+      "file": "super-street-fighter-ii-turbo-revival.gba",
+      "name": "super-street-fighter-ii-turbo-revival.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "sword-of-mana.gba",
+      "name": "sword-of-mana.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 16777216
+    },
+    {
+      "file": "tactics-ogre-the-knight-of-lodis.gba",
+      "name": "tactics-ogre-the-knight-of-lodis.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "tales-of-phantasia.gba",
+      "name": "tales-of-phantasia.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "tekken-advance.gba",
+      "name": "tekken-advance.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "tony-hawk-s-pro-skater-2.gba",
+      "name": "tony-hawk-s-pro-skater-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "tony-hawk-s-underground-2.gba",
+      "name": "tony-hawk-s-underground-2.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
       "file": "ucity.gbc",
       "name": "ucity.gbc",
       "core": "mgba",
       "system": "GBA",
       "size": 131072
+    },
+    {
+      "file": "wario-land-4.gba",
+      "name": "wario-land-4.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "warioware-inc-mega-microgame.gba",
+      "name": "warioware-inc-mega-microgame.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 8388608
+    },
+    {
+      "file": "yggdra-union-we-ll-never-fight-alone.gba",
+      "name": "yggdra-union-we-ll-never-fight-alone.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 33554432
+    },
+    {
+      "file": "yu-gi-oh-ultimate-masters-world-championship-tournament-2006.gba",
+      "name": "yu-gi-oh-ultimate-masters-world-championship-tournament-2006.gba",
+      "core": "mgba",
+      "system": "GBA",
+      "size": 33554432
     }
   ]
 }
