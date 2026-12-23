@@ -15,6 +15,7 @@
   var HINT_VISIBLE_MS = 4200;
   var PACK_API = "../../api/arcade/packs";
   var PACK_POLL_MS = 650;
+  var ARCADE_ASSET_VER = "20261223a";
 
   var state = {
     games: [],
@@ -26,6 +27,7 @@
     iframe: null,
     lastEscAt: 0,
     lastDirectEscAt: 0,
+    suppressFsEscape: false,
     exiting: false,
     toastTimer: 0,
     loaderTimer: 0,
@@ -54,6 +56,7 @@
     playerExit: document.getElementById("player-exit"),
     gamepadToggle: document.getElementById("player-gamepad-toggle"),
     fullscreenBtn: document.getElementById("player-fullscreen"),
+    playerFsExit: document.getElementById("player-fs-exit"),
     exitArcadeBtn: document.getElementById("exit-arcade"),
     toast: document.getElementById("toast")
   };
@@ -156,7 +159,26 @@
     else requestFullscreenSafe();
   }
 
+  function syncFrameFullscreenClass() {
+    var active = Boolean(document.fullscreenElement);
+    try {
+      document.documentElement.classList.toggle("arcade-fullscreen", active);
+    } catch (_) {
+      /* noop */
+    }
+    if (!state.iframe) return;
+    try {
+      var frameDoc = state.iframe.contentDocument;
+      if (frameDoc && frameDoc.documentElement) {
+        frameDoc.documentElement.classList.toggle("arcade-parent-fullscreen", active);
+      }
+    } catch (_) {
+      /* noop */
+    }
+  }
+
   function syncFullscreenUi() {
+    syncFrameFullscreenClass();
     if (!els.fullscreenBtn) return;
     var active = Boolean(document.fullscreenElement);
     els.fullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
@@ -709,6 +731,7 @@
       if (state.loaderTimer) window.clearTimeout(state.loaderTimer);
       els.loader.hidden = true;
       attachFrameKeys(iframe);
+      syncFrameFullscreenClass();
       if (window.__arcadeTouch && typeof window.__arcadeTouch.showForGame === "function") {
         window.__arcadeTouch.showForGame(state.activeGame, iframe);
       }
@@ -724,6 +747,16 @@
     document.title = game.title;
     setNativeMode(true, game.title);
     iframe.src = entryOverride || game.entry;
+    // Cache-busting: aynı köken içinde sürüm parametresi ekle (test sözleşmesi satırı korunur).
+    try {
+      var bustUrl = new URL(iframe.src, window.location.href);
+      if (bustUrl.origin === window.location.origin) {
+        bustUrl.searchParams.set("v", ARCADE_ASSET_VER);
+        iframe.src = bustUrl.href;
+      }
+    } catch (_) {
+      /* noop */
+    }
     requestFullscreenSafe();
     showPlayerHint();
   }
@@ -921,6 +954,16 @@
     });
   }
 
+  if (els.playerFsExit) {
+    els.playerFsExit.addEventListener("click", function () {
+      state.suppressFsEscape = true;
+      exitFullscreenSafe();
+      window.setTimeout(function () {
+        state.suppressFsEscape = false;
+      }, 900);
+    });
+  }
+
   if (window.__arcadeTouch && typeof window.__arcadeTouch.init === "function") {
     window.__arcadeTouch.init();
   }
@@ -931,9 +974,10 @@
     var active = Boolean(document.fullscreenElement);
     syncFullscreenUi();
     if (hadWindowFullscreen && !active && !state.exiting) {
-      if (Date.now() - state.lastDirectEscAt > 350) {
+      if (!state.suppressFsEscape && Date.now() - state.lastDirectEscAt > 350) {
         handleEscape("fullscreen");
       }
+      state.suppressFsEscape = false;
     }
     hadWindowFullscreen = active;
   });

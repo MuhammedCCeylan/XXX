@@ -138,6 +138,73 @@
   @media (prefers-reduced-motion: reduce) {
     .spinner { animation: none; }
   }
+
+  /* Üst Arcade çubuğu tam ekranda tamamen gizlenir; düzenleyici araçları görünür kalır. */
+  html.arcade-parent-fullscreen .play-bar { display: none; }
+  html.arcade-parent-fullscreen #pad-edit-fab,
+  html.arcade-parent-fullscreen #pad-edit-bar,
+  body.ejs-self-fullscreen #pad-edit-fab,
+  body.ejs-self-fullscreen #pad-edit-bar {
+    top: max(10px, env(safe-area-inset-top));
+  }
+  html.arcade-parent-fullscreen #pad-bt-badge,
+  body.ejs-self-fullscreen #pad-bt-badge {
+    top: max(52px, calc(env(safe-area-inset-top) + 42px));
+  }
+
+  /* Sanal tuş düzenleyici (konum + boyut). */
+  #pad-edit-fab {
+    position: fixed; left: 10px; top: max(54px, calc(env(safe-area-inset-top) + 46px));
+    z-index: 30; display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px;
+    border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.48);
+    background: rgba(2, 6, 23, 0.74); color: #e2e8f0;
+    font: 700 11.5px/1 "Segoe UI", system-ui, -apple-system, sans-serif;
+    cursor: pointer; touch-action: manipulation; opacity: 0.82;
+  }
+  #pad-edit-fab[hidden] { display: none !important; }
+  #pad-edit-fab:active { opacity: 1; }
+  #pad-bt-badge {
+    position: fixed; left: 10px; top: max(88px, calc(env(safe-area-inset-top) + 80px));
+    z-index: 29; display: none; align-items: center; gap: 5px; padding: 5px 9px;
+    border-radius: 999px; border: 1px solid rgba(52, 211, 153, 0.5);
+    background: rgba(2, 6, 23, 0.74); color: #a7f3d0;
+    font: 700 10.5px/1 "Segoe UI", system-ui, -apple-system, sans-serif; pointer-events: none;
+  }
+  #pad-bt-badge.is-on { display: inline-flex; }
+  #pad-edit-bar {
+    position: fixed; left: 50%; top: max(54px, calc(env(safe-area-inset-top) + 46px));
+    transform: translateX(-50%); z-index: 40; display: none; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 6px; max-width: calc(100vw - 20px); padding: 7px 9px; border-radius: 14px;
+    border: 1px solid rgba(56, 189, 248, 0.58); background: rgba(2, 6, 23, 0.94); color: #e2e8f0;
+    font: 700 11.5px/1.25 "Segoe UI", system-ui, -apple-system, sans-serif;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.58);
+  }
+  body.pad-edit-on #pad-edit-bar { display: flex; }
+  #pad-edit-label { max-width: 130px; color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pad-edit-btn {
+    appearance: none; border: 1px solid rgba(148, 163, 184, 0.4); border-radius: 9px;
+    background: rgba(15, 23, 42, 0.92); color: #e2e8f0; font: inherit; font-weight: 800;
+    padding: 6px 9px; cursor: pointer; touch-action: manipulation;
+  }
+  .pad-edit-btn:disabled { opacity: 0.35; cursor: default; }
+  .pad-edit-btn[data-pad-act="done"] { border-color: rgba(52, 211, 153, 0.62); color: #a7f3d0; }
+  .pad-edit-btn[data-pad-act="reset"] { border-color: rgba(251, 191, 36, 0.52); color: #fde68a; }
+  body.pad-edit-on .ejs_virtualGamepad_button,
+  body.pad-edit-on .ejs_dpad_main,
+  body.pad-edit-on .ejs_virtualGamepad_parent .ejs_virtualGamepad_top > div,
+  body.pad-edit-on .ejs_virtualGamepad_parent .ejs_virtualGamepad_left > div,
+  body.pad-edit-on .ejs_virtualGamepad_parent .ejs_virtualGamepad_right > div,
+  body.pad-edit-on .ejs_virtualGamepad_parent .ejs_virtualGamepad_bottom > div {
+    touch-action: none !important; user-select: none !important; -webkit-user-select: none !important;
+    transition: none !important;
+  }
+  body.pad-edit-on .ejs_parent { touch-action: none !important; overscroll-behavior: contain; }
+  body.pad-edit-on [data-arcade-layout-item="1"] {
+    outline: 2px dashed rgba(56, 189, 248, 0.88); outline-offset: 2px; cursor: move;
+  }
+  body.pad-edit-on [data-arcade-layout-item="1"][data-arcade-selected="1"] {
+    outline: 3px solid #fbbf24; outline-offset: 3px; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.24);
+  }
 </style>
 </head>
 <body>
@@ -212,6 +279,15 @@
     <button type="button" id="change-rom" class="ghost" title="Başka bir ROM aç">Başka ROM</button>
   </div>
   <div id="ejs-target"></div>
+  <button type="button" id="pad-edit-fab" aria-label="Sanal tuşları düzenle" aria-pressed="false" hidden>🎛️ Tuşlar</button>
+  <div id="pad-edit-bar" role="toolbar" aria-label="Sanal tuş düzeni">
+    <span id="pad-edit-label">Tuşa dokun ve sürükle</span>
+    <button type="button" class="pad-edit-btn" data-pad-act="smaller" aria-label="Tuşu küçült" disabled>−</button>
+    <button type="button" class="pad-edit-btn" data-pad-act="bigger" aria-label="Tuşu büyüt" disabled>+</button>
+    <button type="button" class="pad-edit-btn" data-pad-act="reset" aria-label="Tuş düzenini sıfırla">Sıfırla</button>
+    <button type="button" class="pad-edit-btn" data-pad-act="done" aria-label="Düzenlemeyi bitir">✓ Bitti</button>
+  </div>
+  <div id="pad-bt-badge" aria-live="off">🎮 Kumanda bağlı</div>
   <div id="loading" role="status" aria-live="polite">
     <div class="spinner" aria-hidden="true"></div>
     <div id="loading-text">Çekirdek yükleniyor…</div>
@@ -506,6 +582,523 @@
     if (els.loading) els.loading.hidden = true;
   }
 
+  var PAD_LAYOUT_PREFIX = "arcadePadLayout_v1:";
+  var ARCADE_MENU_UI_SELECTOR = ".ejs_menu_bar, .ejs_virtualGamepad_open, .ejs_popup_container, .ejs_context_menu, .ejs_settings_parent, .ejs_message, #pad-edit-fab, #pad-edit-bar, #pad-bt-badge";
+  var padEditor = null;
+
+  function arcadeTouchDevice() {
+    try {
+      if (window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(any-pointer: coarse)").matches)) return true;
+    } catch (_) {
+      /* noop */
+    }
+    return (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+  }
+
+  function isArcadeEditorUi(target) {
+    try {
+      return Boolean(target && typeof target.closest === "function" && target.closest("#pad-edit-fab, #pad-edit-bar, #pad-bt-badge"));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isAllowedMenuUi(target) {
+    try {
+      return Boolean(target && typeof target.closest === "function" && target.closest(ARCADE_MENU_UI_SELECTOR));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function installArcadeMenuGuard(emu) {
+    if (!emu || emu.__arcadeMenuGuard) return;
+    var parent = emu.elements && emu.elements.parent;
+    if (!parent) return;
+    emu.__arcadeMenuGuard = true;
+
+    function popupOpen() {
+      try {
+        return typeof emu.isPopupOpen === "function" && emu.isPopupOpen();
+      } catch (_) {
+        return false;
+      }
+    }
+    function menuOpen() {
+      var menu = emu.elements && emu.elements.menu;
+      return Boolean(menu && !menu.classList.contains("ejs_menu_bar_hidden"));
+    }
+    function closeMenu() {
+      try {
+        if (emu.menu && typeof emu.menu.close === "function") emu.menu.close();
+      } catch (_) {
+        /* noop */
+      }
+    }
+
+    // EmulatorJS alt menü çubuğu parent üzerindeki her click/mousemove ile açılabiliyor.
+    // Menü yalnızca kendi düğmeleri ve sağ üstteki hamburger ile açılsın.
+    parent.addEventListener("click", function (ev) {
+      if (isAllowedMenuUi(ev.target)) return;
+      ev.stopImmediatePropagation();
+    }, true);
+
+    parent.addEventListener("mousemove", function (ev) {
+      if (isAllowedMenuUi(ev.target)) return;
+      if (popupOpen()) return;
+      var menu = emu.elements && emu.elements.menu;
+      var menuH = menu ? (menu.offsetHeight || 0) : 0;
+      var downward = typeof ev.movementY === "number" && ev.movementY > 0.5;
+      var nearBottom = typeof ev.clientY === "number" && ev.clientY >= (window.innerHeight - menuH - 30);
+      if (downward || nearBottom) ev.stopImmediatePropagation();
+    }, true);
+
+    function closeOnOutside(ev) {
+      if (!menuOpen()) return;
+      if (isAllowedMenuUi(ev.target)) return;
+      closeMenu();
+    }
+    parent.addEventListener("touchstart", closeOnOutside, { capture: true, passive: true });
+    parent.addEventListener("mousedown", closeOnOutside, true);
+
+    // Düzenleme modunda sanal tuşlar oyuna girdi göndermesin; sürükleme pointer olaylarıyla çalışır.
+    var blocked = ["touchstart", "touchmove", "touchend", "touchcancel", "mousedown", "mouseup", "click", "mousemove", "contextmenu"];
+    for (var i = 0; i < blocked.length; i++) {
+      (function (type) {
+        parent.addEventListener(type, function (ev) {
+          if (!padEditor || !padEditor.editMode) return;
+          if (isArcadeEditorUi(ev.target)) return;
+          ev.stopImmediatePropagation();
+          if (type === "touchmove" || type === "mousedown") {
+            try {
+              ev.preventDefault();
+            } catch (_) {
+              /* noop */
+            }
+          }
+        }, { capture: true, passive: false });
+      })(blocked[i]);
+    }
+  }
+
+  function updateGamepadBadge(emu) {
+    var badge = document.getElementById("pad-bt-badge");
+    if (!badge) return;
+    var pads = emu && emu.gamepad && Array.isArray(emu.gamepad.gamepads) ? emu.gamepad.gamepads : [];
+    var count = 0;
+    for (var i = 0; i < pads.length; i++) {
+      if (pads[i]) count++;
+    }
+    badge.classList.toggle("is-on", count > 0);
+  }
+
+  function syncGamepadSelection(emu) {
+    if (!emu || !emu.gamepad || !Array.isArray(emu.gamepadSelection)) return;
+    var pads = Array.isArray(emu.gamepad.gamepads) ? emu.gamepad.gamepads : [];
+    var changed = false;
+    for (var i = 0; i < pads.length; i++) {
+      var pad = pads[i];
+      if (!pad) continue;
+      var padKey = String(pad.id) + "_" + String(pad.index);
+      if (emu.gamepadSelection.indexOf(padKey) !== -1) continue;
+      var slot = -1;
+      for (var s = 0; s < emu.gamepadSelection.length; s++) {
+        if (!emu.gamepadSelection[s]) {
+          slot = s;
+          break;
+        }
+      }
+      if (slot < 0) break;
+      emu.gamepadSelection[slot] = padKey;
+      changed = true;
+    }
+    if (changed) {
+      try {
+        if (typeof emu.updateGamepadLabels === "function") emu.updateGamepadLabels();
+      } catch (_) {
+        /* noop */
+      }
+    }
+    updateGamepadBadge(emu);
+  }
+
+  function installGamepadSync(emu) {
+    if (!emu || emu.__arcadeGamepadSync) return;
+    emu.__arcadeGamepadSync = true;
+    syncGamepadSelection(emu);
+    window.addEventListener("gamepadconnected", function () {
+      window.setTimeout(function () {
+        syncGamepadSelection(emu);
+      }, 40);
+    });
+    window.setInterval(function () {
+      syncGamepadSelection(emu);
+    }, 1000);
+  }
+
+  function padLayoutKey(core) {
+    return PAD_LAYOUT_PREFIX + String(core || "default");
+  }
+
+  function loadPadLayout(core) {
+    try {
+      var raw = window.localStorage.getItem(padLayoutKey(core));
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      return parsed;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function savePadLayout(core, layout) {
+    try {
+      window.localStorage.setItem(padLayoutKey(core), JSON.stringify(layout || {}));
+    } catch (_) {
+      /* noop */
+    }
+  }
+
+  function padItemKey(el) {
+    if (!el || !el.classList) return "";
+    if (el.classList.contains("b_dpad")) return "b_dpad";
+    var cls = typeof el.className === "string" ? el.className.split(/\s+/) : [];
+    for (var i = 0; i < cls.length; i++) {
+      if (cls[i].indexOf("b_") === 0) return cls[i];
+    }
+    return "";
+  }
+
+  function isPadGroup(node) {
+    return Boolean(node && node.classList && (
+      node.classList.contains("ejs_virtualGamepad_top") ||
+      node.classList.contains("ejs_virtualGamepad_bottom") ||
+      node.classList.contains("ejs_virtualGamepad_left") ||
+      node.classList.contains("ejs_virtualGamepad_right")
+    ));
+  }
+
+  function padVisualEl(el) {
+    if (el && el.classList && el.classList.contains("b_dpad")) {
+      return el.querySelector(".ejs_dpad_main") || el;
+    }
+    return el;
+  }
+
+  function padVisualRect(el) {
+    var r = padVisualEl(el).getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+
+  function padItemLabel(el) {
+    if (!el) return "";
+    if (el.classList && el.classList.contains("b_dpad")) return "Yön pedi";
+    if (el.classList && el.classList.contains("b_stick")) return "Analog çubuk";
+    var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt) return txt;
+    return padItemKey(el).replace(/^b_/, "").replace(/_/g, " ").toUpperCase();
+  }
+
+  function collectPadItems(emu) {
+    var parent = emu.elements && emu.elements.parent;
+    if (!parent) return [];
+    var nodes = parent.querySelectorAll(".ejs_virtualGamepad_button, .ejs_virtualGamepad_parent .b_dpad, .ejs_virtualGamepad_parent .b_stick");
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!isPadGroup(el.parentElement)) continue;
+      var key = padItemKey(el);
+      if (!key) continue;
+      out.push({
+        key: key,
+        el: el,
+        label: padItemLabel(el),
+        originalStyle: el.getAttribute("style") || ""
+      });
+    }
+    return out;
+  }
+
+  function padEntryFromRect(rect, vw, vh) {
+    var minDim = Math.min(vw, vh) || 1;
+    return {
+      x: Math.round(((rect.left + rect.width / 2) / vw) * 100000) / 100000,
+      y: Math.round(((rect.top + rect.height / 2) / vh) * 100000) / 100000,
+      w: Math.round((rect.width / minDim) * 100000) / 100000,
+      h: Math.round((rect.height / minDim) * 100000) / 100000
+    };
+  }
+
+  function applyItemLayout(item, entry) {
+    var el = item.el;
+    if (!entry) {
+      try {
+        el.setAttribute("style", item.originalStyle);
+      } catch (_) {
+        /* noop */
+      }
+      return;
+    }
+    var vp = padEditor.emu.elements.parent;
+    var vpRect = vp.getBoundingClientRect();
+    var vw = vpRect.width || window.innerWidth;
+    var vh = vpRect.height || window.innerHeight;
+    var minDim = Math.min(vw, vh) || 1;
+    var w = Math.max(20, Math.min(vw, Number(entry.w || 0) * minDim || 50));
+    var h = Math.max(18, Math.min(vh, Number(entry.h || 0) * minDim || 50));
+    var cx = Math.max(w / 2, Math.min(vw - w / 2, Number(entry.x || 0) * vw));
+    var cy = Math.max(h / 2, Math.min(vh - h / 2, Number(entry.y || 0) * vh));
+    var host = el.parentElement;
+    var hostRect = host ? host.getBoundingClientRect() : vpRect;
+    var s = el.style;
+    s.position = "absolute";
+    s.left = (cx - w / 2 - hostRect.left).toFixed(2) + "px";
+    s.top = (cy - h / 2 - hostRect.top).toFixed(2) + "px";
+    s.right = "auto";
+    s.bottom = "auto";
+    s.width = w.toFixed(2) + "px";
+    s.height = h.toFixed(2) + "px";
+    s.margin = "0";
+    s.boxSizing = "border-box";
+    if (el.classList.contains("b_dpad")) {
+      s.display = "block";
+    } else if (el.classList.contains("ejs_virtualGamepad_button")) {
+      s.display = "flex";
+      s.alignItems = "center";
+      s.justifyContent = "center";
+      s.lineHeight = "1";
+      s.padding = "0";
+    }
+  }
+
+  function applyAllPadLayout() {
+    if (!padEditor) return;
+    for (var i = 0; i < padEditor.items.length; i++) {
+      var item = padEditor.items[i];
+      applyItemLayout(item, padEditor.layout[item.key] || null);
+    }
+  }
+
+  function updatePadEditorButtons() {
+    if (!padEditor) return;
+    var bar = document.getElementById("pad-edit-bar");
+    if (!bar) return;
+    var hasSel = Boolean(padEditor.selected);
+    var btns = bar.querySelectorAll('[data-pad-act="smaller"], [data-pad-act="bigger"]');
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = !hasSel;
+    var label = document.getElementById("pad-edit-label");
+    if (label) label.textContent = padEditor.selected ? padEditor.selected.label : "Tuşa dokun ve sürükle";
+  }
+
+  function selectPadItem(item) {
+    if (!padEditor) return;
+    padEditor.selected = item || null;
+    for (var i = 0; i < padEditor.items.length; i++) {
+      var el = padEditor.items[i].el;
+      if (padEditor.items[i] === padEditor.selected) el.setAttribute("data-arcade-selected", "1");
+      else el.removeAttribute("data-arcade-selected");
+    }
+    updatePadEditorButtons();
+  }
+
+  function scaleSelectedPadItem(factor) {
+    if (!padEditor || !padEditor.selected) return;
+    var item = padEditor.selected;
+    var r = padVisualRect(item.el);
+    var vpRect = padEditor.emu.elements.parent.getBoundingClientRect();
+    var vw = vpRect.width || window.innerWidth;
+    var vh = vpRect.height || window.innerHeight;
+    var isZone = item.el.classList.contains("b_dpad") || item.el.classList.contains("b_stick");
+    var minSize = isZone ? 54 : 26;
+    var maxSize = Math.min(vw, vh) * (isZone ? 0.62 : 0.34);
+    var nw = Math.max(minSize, Math.min(maxSize, r.width * factor));
+    var nh = Math.max(minSize, Math.min(maxSize, r.height * factor));
+    var entry = padEntryFromRect({
+      left: r.left + (r.width - nw) / 2,
+      top: r.top + (r.height - nh) / 2,
+      width: nw,
+      height: nh
+    }, vw, vh);
+    padEditor.layout[item.key] = entry;
+    applyItemLayout(item, entry);
+    savePadLayout(padEditor.core, padEditor.layout);
+  }
+
+  function resetPadLayout() {
+    if (!padEditor) return;
+    padEditor.layout = {};
+    try {
+      window.localStorage.removeItem(padLayoutKey(padEditor.core));
+    } catch (_) {
+      /* noop */
+    }
+    applyAllPadLayout();
+    updatePadEditorButtons();
+  }
+
+  function setPadEditMode(on) {
+    if (!padEditor) return;
+    padEditor.editMode = Boolean(on);
+    document.body.classList.toggle("pad-edit-on", padEditor.editMode);
+    var fab = document.getElementById("pad-edit-fab");
+    if (fab) fab.setAttribute("aria-pressed", padEditor.editMode ? "true" : "false");
+    if (padEditor.editMode) {
+      try {
+        if (padEditor.emu.menu && typeof padEditor.emu.menu.close === "function") padEditor.emu.menu.close();
+      } catch (_) {
+        /* noop */
+      }
+      selectPadItem(padEditor.selected);
+    } else {
+      savePadLayout(padEditor.core, padEditor.layout);
+      selectPadItem(null);
+    }
+  }
+
+  function bindPadItemDrag(item) {
+    var el = item.el;
+    var drag = null;
+
+    el.addEventListener("pointerdown", function (ev) {
+      if (!padEditor || !padEditor.editMode) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      ev.preventDefault();
+      selectPadItem(item);
+      var r = padVisualRect(el);
+      drag = {
+        id: ev.pointerId,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        rect: r,
+        moved: false
+      };
+      try {
+        el.setPointerCapture(ev.pointerId);
+      } catch (_) {
+        /* noop */
+      }
+    });
+
+    el.addEventListener("pointermove", function (ev) {
+      if (!drag || ev.pointerId !== drag.id || !padEditor || !padEditor.editMode) return;
+      ev.preventDefault();
+      var dx = ev.clientX - drag.startX;
+      var dy = ev.clientY - drag.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+      var vpRect = padEditor.emu.elements.parent.getBoundingClientRect();
+      var vw = vpRect.width || window.innerWidth;
+      var vh = vpRect.height || window.innerHeight;
+      var w = drag.rect.width;
+      var h = drag.rect.height;
+      var cx = Math.max(w / 2 + 2, Math.min(vw - w / 2 - 2, drag.rect.left + w / 2 + dx));
+      var cy = Math.max(h / 2 + 2, Math.min(vh - h / 2 - 2, drag.rect.top + h / 2 + dy));
+      var entry = padEntryFromRect({ left: cx - w / 2, top: cy - h / 2, width: w, height: h }, vw, vh);
+      padEditor.layout[item.key] = entry;
+      applyItemLayout(item, entry);
+    });
+
+    function endDrag(ev) {
+      if (!drag) return;
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== drag.id) return;
+      var moved = drag.moved;
+      var id = drag.id;
+      drag = null;
+      try {
+        el.releasePointerCapture(id);
+      } catch (_) {
+        /* noop */
+      }
+      if (moved && padEditor) savePadLayout(padEditor.core, padEditor.layout);
+    }
+    el.addEventListener("pointerup", endDrag);
+    el.addEventListener("pointercancel", endDrag);
+  }
+
+  function setupPadEditor(emu) {
+    var fab = document.getElementById("pad-edit-fab");
+    var bar = document.getElementById("pad-edit-bar");
+    if (!fab || !bar || !emu || !emu.virtualGamepad || !emu.elements || !emu.elements.parent) return;
+    if (!arcadeTouchDevice()) return;
+
+    if (!padEditor) {
+      padEditor = {
+        emu: emu,
+        core: state.core || "default",
+        layout: loadPadLayout(state.core || "default"),
+        items: [],
+        selected: null,
+        editMode: false
+      };
+      var host = emu.elements.parent;
+      try {
+        host.appendChild(fab);
+        host.appendChild(bar);
+        var badge = document.getElementById("pad-bt-badge");
+        if (badge) host.appendChild(badge);
+      } catch (_) {
+        /* noop */
+      }
+      fab.hidden = false;
+      fab.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!padEditor) return;
+        setPadEditMode(!padEditor.editMode);
+      });
+      bar.addEventListener("click", function (ev) {
+        var btn = ev.target && typeof ev.target.closest === "function" ? ev.target.closest("[data-pad-act]") : null;
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var act = btn.getAttribute("data-pad-act");
+        if (act === "smaller") scaleSelectedPadItem(0.9);
+        else if (act === "bigger") scaleSelectedPadItem(1.12);
+        else if (act === "reset") resetPadLayout();
+        else if (act === "done") setPadEditMode(false);
+        updatePadEditorButtons();
+      });
+      window.addEventListener("resize", function () {
+        if (!padEditor) return;
+        window.setTimeout(applyAllPadLayout, 90);
+        window.setTimeout(applyAllPadLayout, 320);
+      });
+      window.addEventListener("orientationchange", function () {
+        if (!padEditor) return;
+        window.setTimeout(applyAllPadLayout, 220);
+        window.setTimeout(applyAllPadLayout, 620);
+      });
+      document.addEventListener("fullscreenchange", function () {
+        document.body.classList.toggle("ejs-self-fullscreen", Boolean(document.fullscreenElement));
+      });
+    }
+
+    padEditor.emu = emu;
+    if (!padEditor.items.length) {
+      padEditor.items = collectPadItems(emu);
+      for (var i = 0; i < padEditor.items.length; i++) {
+        var item = padEditor.items[i];
+        item.el.setAttribute("data-arcade-layout-item", "1");
+        bindPadItemDrag(item);
+      }
+      applyAllPadLayout();
+    }
+    updatePadEditorButtons();
+  }
+
+  function installArcadeRuntime(emu) {
+    if (!emu) return;
+    installArcadeMenuGuard(emu);
+    installGamepadSync(emu);
+    if (arcadeTouchDevice()) {
+      try {
+        setupPadEditor(emu);
+      } catch (_) {
+        /* noop */
+      }
+    }
+  }
+
   function startGame() {
     if (state.started || !state.core || !state.romUrl) return;
     state.started = true;
@@ -588,19 +1181,24 @@
         /* noop */
       }
     }
-    if (touchDevice()) {
-      var baseReady = window.EJS_ready;
-      var baseStart = window.EJS_onGameStart;
-      window.EJS_ready = function () {
-        if (baseReady) baseReady();
-        enableTouchGamepad();
-      };
-      window.EJS_onGameStart = function () {
-        if (baseStart) baseStart();
+    var baseReady = window.EJS_ready;
+    var baseStart = window.EJS_onGameStart;
+    window.EJS_ready = function () {
+      if (baseReady) baseReady();
+      if (touchDevice()) enableTouchGamepad();
+    };
+    window.EJS_onGameStart = function () {
+      if (baseStart) baseStart();
+      if (touchDevice()) {
         enableTouchGamepad();
         closeEmulatorMenu();
-      };
-    }
+      }
+      try {
+        installArcadeRuntime(window.EJS_emulator);
+      } catch (_) {
+        /* noop */
+      }
+    };
 
     var script = document.createElement("script");
     script.src = "data/loader.js";

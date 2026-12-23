@@ -3548,7 +3548,7 @@
     } catch (_) {
       /* noop */
     }
-    var target = new URL("static/arcade/index.html", window.location.href).href;
+    var target = new URL("static/arcade/index.html", window.location.href).href + "?v=" + encodeURIComponent(TG_WEBAPP_UI_VER);
     window.location.assign(target);
   }
 
@@ -3567,7 +3567,7 @@
       } catch (_) {
         /* noop */
       }
-      var target = new URL("static/arcade/index.html", window.location.href).href;
+      var target = new URL("static/arcade/index.html", window.location.href).href + "?v=" + encodeURIComponent(TG_WEBAPP_UI_VER);
       window.location.replace(target);
     }
     if (!window._tgPanicKeyBound) {
