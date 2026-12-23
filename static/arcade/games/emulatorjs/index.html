@@ -87,7 +87,11 @@
   .play-bar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); flex: none; }
   #game-title { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #ejs-target { flex: 1 1 auto; min-height: 0; position: relative; width: 100%; }
-  #ejs-target > div { width: 100%; height: 100%; }
+  /* Yalnızca EmulatorJS kök kabı tam boyutlansın; menü/gamepad düğmeleri %100'e gerilmesin. */
+  #ejs-target > .ejs_parent { width: 100%; height: 100%; }
+  @media (max-width: 620px) {
+    body.embedded .play-bar { padding-right: 208px; }
+  }
   #loading {
     position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 12px; background: rgba(4, 7, 14, 0.9); text-align: center; padding: 20px;
@@ -532,6 +536,71 @@
     window.EJS_onGameStart = function () {
       finishLoading();
     };
+    if (window.parent && window.parent !== window) {
+      document.body.classList.add("embedded");
+    }
+    function touchDevice() {
+      try {
+        if (window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(any-pointer: coarse)").matches)) return true;
+      } catch (_) {
+        /* noop */
+      }
+      return (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+    }
+    function enableTouchGamepad() {
+      if (!touchDevice()) return;
+      var emu = window.EJS_emulator;
+      if (!emu) return;
+      try {
+        emu.touch = true;
+        var pad = emu.virtualGamepad;
+        var showPad = function () {
+          if (!pad) return;
+          pad.style.display = "";
+          pad.style.opacity = "";
+        };
+        showPad();
+        if (typeof emu.toggleVirtualGamepad === "function") emu.toggleVirtualGamepad(true);
+        if (!emu.__arcadePadPinned) {
+          emu.__arcadePadPinned = true;
+          var baseResize = emu.handleResize;
+          if (typeof baseResize === "function") {
+            emu.handleResize = function () {
+              showPad();
+              return baseResize.apply(this, arguments);
+            };
+          }
+        }
+        // EmulatorJS başlangıçta gizli gamepad'i 250 ms sonra tekrar gizleyebiliyor;
+        // dokunmatik cihazda sanal gamepad kalıcı olarak açık kalsın.
+        window.setTimeout(showPad, 320);
+        window.setTimeout(showPad, 800);
+      } catch (_) {
+        /* noop */
+      }
+    }
+    function closeEmulatorMenu() {
+      var emu = window.EJS_emulator;
+      if (!emu || !emu.menu || typeof emu.menu.close !== "function") return;
+      try {
+        emu.menu.close();
+      } catch (_) {
+        /* noop */
+      }
+    }
+    if (touchDevice()) {
+      var baseReady = window.EJS_ready;
+      var baseStart = window.EJS_onGameStart;
+      window.EJS_ready = function () {
+        if (baseReady) baseReady();
+        enableTouchGamepad();
+      };
+      window.EJS_onGameStart = function () {
+        if (baseStart) baseStart();
+        enableTouchGamepad();
+        closeEmulatorMenu();
+      };
+    }
 
     var script = document.createElement("script");
     script.src = "data/loader.js";

@@ -466,6 +466,14 @@
     state.active = true;
     state.iframe = iframe || null;
     state.gameId = game && game.id ? game.id : "";
+    // EmulatorJS kendi sanal gamepad'ini kullanır; Arcade katmanı onunla çakışmamalı.
+    if (state.gameId === "emulatorjs") {
+      state.profile = null;
+      releaseAllKeys();
+      setVisible(false);
+      if (els.toggle) els.toggle.hidden = true;
+      return;
+    }
     var profile = TOUCH_PROFILES[state.gameId] || null;
     state.profile = profile || DEFAULT_PROFILE;
     configureDpad(state.profile.dpad || "all");
