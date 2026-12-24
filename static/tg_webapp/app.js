@@ -353,6 +353,51 @@
     }
   }
 
+  function syncTelegramSafeArea() {
+    if (!tg) return;
+    try {
+      const root = document.documentElement;
+      const px = (v) => Math.max(0, Number(v) || 0) + "px";
+      const safe = tg.safeAreaInset;
+      if (safe && typeof safe === "object") {
+        root.style.setProperty("--tg-safe-area-inset-top", px(safe.top));
+        root.style.setProperty("--tg-safe-area-inset-bottom", px(safe.bottom));
+        root.style.setProperty("--tg-safe-area-inset-left", px(safe.left));
+        root.style.setProperty("--tg-safe-area-inset-right", px(safe.right));
+      }
+      const content = tg.contentSafeAreaInset;
+      if (content && typeof content === "object") {
+        root.style.setProperty("--tg-content-safe-area-inset-top", px(content.top));
+        root.style.setProperty("--tg-content-safe-area-inset-bottom", px(content.bottom));
+        root.style.setProperty("--tg-content-safe-area-inset-left", px(content.left));
+        root.style.setProperty("--tg-content-safe-area-inset-right", px(content.right));
+      }
+      const stableH = Number(tg.viewportStableHeight) || 0;
+      if (stableH > 0) root.style.setProperty("--tg-viewport-stable-height", stableH + "px");
+      if (document.body) document.body.classList.toggle("tg-fullscreen", Boolean(tg.isFullscreen));
+    } catch (_) {
+      /* noop */
+    }
+  }
+
+  function bindTelegramSafeArea() {
+    if (!tg) return;
+    syncTelegramSafeArea();
+    try {
+      if (typeof tg.onEvent === "function") {
+        ["safeAreaChanged", "contentSafeAreaChanged", "fullscreenChanged", "fullscreenFailed", "viewportChanged"].forEach(
+          (name) => tg.onEvent(name, syncTelegramSafeArea)
+        );
+      }
+    } catch (_) {
+      /* noop */
+    }
+    window.addEventListener("resize", syncTelegramSafeArea);
+    window.addEventListener("orientationchange", () => window.setTimeout(syncTelegramSafeArea, 120));
+    window.setTimeout(syncTelegramSafeArea, 300);
+    window.setTimeout(syncTelegramSafeArea, 1200);
+  }
+
   function showToast(msg, isError) {
     const el = $("toast-banner");
     if (!el) return;
@@ -3588,6 +3633,7 @@
   }
 
   function bootApp() {
+    bindTelegramSafeArea();
     bindTelegramFullscreenGesture();
     initPanicMode();
     initApp();

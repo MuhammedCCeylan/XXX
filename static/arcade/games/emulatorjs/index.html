@@ -205,6 +205,56 @@
   body.pad-edit-on [data-arcade-layout-item="1"][data-arcade-selected="1"] {
     outline: 3px solid #fbbf24; outline-offset: 3px; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.24);
   }
+
+  /* Özel D-pad / Joystick katmanı: b_dpad içeriğini değiştirir, dokunmatik girdiyi kendisi üretir. */
+  .b_dpad.arcade-pad-custom { touch-action: none !important; }
+  .b_dpad.arcade-pad-custom > *:not(.arcade-pad-skin) { display: none !important; }
+  .arcade-pad-skin {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; box-sizing: border-box; touch-action: none !important;
+    user-select: none; -webkit-user-select: none; z-index: 2;
+  }
+  .arcade-pad-skin * { box-sizing: border-box; pointer-events: none; }
+  body.pad-edit-on .arcade-pad-skin { pointer-events: none !important; }
+  .arcade-pad-skin .pad-skin-dpad .pad-stick,
+  .arcade-pad-skin.pad-skin-dpad .pad-stick { display: none; }
+  .arcade-pad-skin.pad-skin-joystick .pad-cross { display: none; }
+  .arcade-pad-skin .pad-cross { position: absolute; inset: 0; }
+  .arcade-pad-skin .pad-cross::before,
+  .arcade-pad-skin .pad-cross::after {
+    content: ""; position: absolute; background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  .arcade-pad-skin .pad-cross::before { left: 33.33%; top: 0; width: 33.34%; height: 100%; border-radius: 10px; }
+  .arcade-pad-skin .pad-cross::after { top: 33.33%; left: 0; height: 33.34%; width: 100%; border-radius: 10px; }
+  .arcade-pad-skin .pad-arm {
+    position: absolute; display: flex; align-items: center; justify-content: center;
+    color: rgba(226, 232, 240, 0.86); font: 900 12px/1 "Segoe UI", system-ui, sans-serif;
+    border-radius: 8px; transition: background-color 0.08s ease;
+  }
+  .arcade-pad-skin .pad-arm-up { left: 33.33%; top: 0; width: 33.34%; height: 34%; }
+  .arcade-pad-skin .pad-arm-down { left: 33.33%; bottom: 0; width: 33.34%; height: 34%; }
+  .arcade-pad-skin .pad-arm-left { top: 33.33%; left: 0; width: 34%; height: 33.34%; }
+  .arcade-pad-skin .pad-arm-right { top: 33.33%; right: 0; width: 34%; height: 33.34%; }
+  .arcade-pad-skin .pad-arm.is-active { background: rgba(56, 189, 248, 0.55); color: #fff; }
+  .arcade-pad-skin .pad-stick {
+    position: absolute; inset: 6%; border-radius: 50%;
+    background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.16), rgba(2, 6, 23, 0.42) 72%);
+    border: 1px solid rgba(148, 163, 184, 0.45);
+  }
+  .arcade-pad-skin .pad-stick.is-active { border-color: rgba(56, 189, 248, 0.92); }
+  .arcade-pad-skin .pad-knob {
+    position: absolute; left: 50%; top: 50%; width: 42%; height: 42%;
+    margin-left: -21%; margin-top: -21%; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(226, 232, 240, 0.78), rgba(100, 116, 139, 0.58) 72%);
+    border: 1px solid rgba(226, 232, 240, 0.62); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    will-change: transform;
+  }
+  .pad-edit-btn[data-pad-act="mode"] { border-color: rgba(56, 189, 248, 0.62); color: #bae6fd; }
+  .arcade-psx-shoulder {
+    touch-action: none !important; user-select: none !important; -webkit-user-select: none !important;
+    border-radius: 10px !important; font-weight: 800 !important; cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -285,6 +335,7 @@
     <button type="button" class="pad-edit-btn" data-pad-act="smaller" aria-label="Tuşu küçült" disabled>−</button>
     <button type="button" class="pad-edit-btn" data-pad-act="bigger" aria-label="Tuşu büyüt" disabled>+</button>
     <button type="button" class="pad-edit-btn" data-pad-act="reset" aria-label="Tuş düzenini sıfırla">Sıfırla</button>
+    <button type="button" class="pad-edit-btn" data-pad-act="mode" aria-label="Sol kontrolü joystick yap" aria-pressed="false">🕹️ Joystick</button>
     <button type="button" class="pad-edit-btn" data-pad-act="done" aria-label="Düzenlemeyi bitir">✓ Bitti</button>
   </div>
   <div id="pad-bt-badge" aria-live="off">🎮 Kumanda bağlı</div>
@@ -583,6 +634,7 @@
   }
 
   var PAD_LAYOUT_PREFIX = "arcadePadLayout_v1:";
+  var PAD_MODE_PREFIX = "arcadePadMode_v1:";
   var ARCADE_MENU_UI_SELECTOR = ".ejs_menu_bar, .ejs_virtualGamepad_open, .ejs_popup_container, .ejs_context_menu, .ejs_settings_parent, .ejs_message, #pad-edit-fab, #pad-edit-bar, #pad-bt-badge";
   var padEditor = null;
 
@@ -760,6 +812,240 @@
     }
   }
 
+  function defaultPadMode() {
+    return state.core === "pcsx_rearmed" ? "joystick" : "dpad";
+  }
+
+  function padModeKey(core) {
+    return PAD_MODE_PREFIX + String(core || "default");
+  }
+
+  function loadPadMode(core) {
+    try {
+      var raw = window.localStorage.getItem(padModeKey(core));
+      if (raw === "dpad" || raw === "joystick") return raw;
+    } catch (_) {
+      /* noop */
+    }
+    return defaultPadMode();
+  }
+
+  function savePadMode(core, mode) {
+    try {
+      window.localStorage.setItem(padModeKey(core), mode === "joystick" ? "joystick" : "dpad");
+    } catch (_) {
+      /* noop */
+    }
+  }
+
+  function padSkinIsAnalog() {
+    return state.core === "mupen64plus_next";
+  }
+
+  function setPadSkinPressed(skin, dirs) {
+    if (!skin) return;
+    var arms = skin.querySelectorAll(".pad-arm");
+    for (var i = 0; i < arms.length; i++) {
+      var dir = arms[i].getAttribute("data-dir");
+      arms[i].classList.toggle("is-active", Boolean(dirs && dirs[dir]));
+    }
+  }
+
+  function padDirsFromVector(nx, ny) {
+    var dirs = { up: false, down: false, left: false, right: false };
+    var len = Math.sqrt(nx * nx + ny * ny);
+    if (len < 0.24) return dirs;
+    var deg = Math.atan2(ny, nx) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    if (deg >= 330 || deg < 30) dirs.right = true;
+    else if (deg < 60) { dirs.right = true; dirs.down = true; }
+    else if (deg < 120) dirs.down = true;
+    else if (deg < 150) { dirs.down = true; dirs.left = true; }
+    else if (deg < 210) dirs.left = true;
+    else if (deg < 240) { dirs.left = true; dirs.up = true; }
+    else if (deg < 300) dirs.up = true;
+    else { dirs.up = true; dirs.right = true; }
+    return dirs;
+  }
+
+  function emitPadDigital(dirs) {
+    var emu = padEditor && padEditor.emu;
+    var gm = emu && emu.gameManager;
+    if (!gm || typeof gm.simulateInput !== "function") return;
+    var keys = ["up", "down", "left", "right"];
+    var inputs = { up: 4, down: 5, left: 6, right: 7 };
+    var prev = padEditor.dirState || {};
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var v = dirs && dirs[k] ? 1 : 0;
+      if (Boolean(prev[k]) === Boolean(v)) continue;
+      try {
+        gm.simulateInput(0, inputs[k], v);
+      } catch (_) {
+        /* noop */
+      }
+    }
+    padEditor.dirState = {
+      up: Boolean(dirs && dirs.up),
+      down: Boolean(dirs && dirs.down),
+      left: Boolean(dirs && dirs.left),
+      right: Boolean(dirs && dirs.right)
+    };
+  }
+
+  function emitPadStick(nx, ny) {
+    var emu = padEditor && padEditor.emu;
+    var gm = emu && emu.gameManager;
+    if (!gm || typeof gm.simulateInput !== "function") return;
+    var x = Math.max(-1, Math.min(1, Number(nx) || 0));
+    var y = Math.max(-1, Math.min(1, Number(ny) || 0));
+    var dz = 0.18;
+    var rx = x > dz ? Math.round(32767 * x) : 0;
+    var lx = x < -dz ? Math.round(32767 * -x) : 0;
+    var dy = y > dz ? Math.round(32767 * y) : 0;
+    var uy = y < -dz ? Math.round(32767 * -y) : 0;
+    try {
+      gm.simulateInput(0, 16, rx);
+      gm.simulateInput(0, 17, lx);
+      gm.simulateInput(0, 18, dy);
+      gm.simulateInput(0, 19, uy);
+    } catch (_) {
+      /* noop */
+    }
+  }
+
+  function resetPadSkin(skin) {
+    if (!padEditor) return;
+    padEditor.pointerId = null;
+    setPadSkinPressed(skin, null);
+    if (skin) {
+      var stick = skin.querySelector(".pad-stick");
+      var knob = skin.querySelector(".pad-knob");
+      if (stick) stick.classList.remove("is-active");
+      if (knob) knob.style.transform = "";
+    }
+    if (padSkinIsAnalog()) emitPadStick(0, 0);
+    emitPadDigital(null);
+  }
+
+  function applyPadSkinMode(item, skin, silent) {
+    if (!padEditor || !skin) return;
+    var mode = padEditor.mode === "joystick" ? "joystick" : "dpad";
+    skin.classList.toggle("pad-skin-dpad", mode === "dpad");
+    skin.classList.toggle("pad-skin-joystick", mode === "joystick");
+    skin.setAttribute("data-pad-skin-mode", mode);
+    if (item && item.el) {
+      item.el.classList.add("arcade-pad-custom");
+      item.el.classList.toggle("arcade-pad-joystick", mode === "joystick");
+    }
+    if (!silent) resetPadSkin(skin);
+  }
+
+  function bindPadSkin(skin) {
+    if (!skin || skin.__arcadePadBound) return;
+    skin.__arcadePadBound = true;
+    skin.addEventListener("pointerdown", function (ev) {
+      if (!padEditor || padEditor.editMode) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (padEditor.pointerId !== null) return;
+      padEditor.pointerId = ev.pointerId;
+      try {
+        skin.setPointerCapture(ev.pointerId);
+      } catch (_) {
+        /* noop */
+      }
+      updatePadSkinFromPoint(skin, ev.clientX, ev.clientY);
+    });
+    skin.addEventListener("pointermove", function (ev) {
+      if (!padEditor || padEditor.editMode) return;
+      ev.stopPropagation();
+      if (ev.pointerId !== padEditor.pointerId) return;
+      ev.preventDefault();
+      updatePadSkinFromPoint(skin, ev.clientX, ev.clientY);
+    });
+    function endPointer(ev) {
+      if (!padEditor) return;
+      ev.stopPropagation();
+      if (ev.pointerId !== padEditor.pointerId) return;
+      ev.preventDefault();
+      try {
+        skin.releasePointerCapture(ev.pointerId);
+      } catch (_) {
+        /* noop */
+      }
+      resetPadSkin(skin);
+    }
+    skin.addEventListener("pointerup", endPointer);
+    skin.addEventListener("pointercancel", endPointer);
+    skin.addEventListener("lostpointercapture", function (ev) {
+      if (!padEditor || ev.pointerId !== padEditor.pointerId) return;
+      resetPadSkin(skin);
+    });
+    ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
+      skin.addEventListener(type, function (ev) {
+        if (!padEditor || padEditor.editMode) return;
+        ev.stopPropagation();
+      }, { passive: true });
+    });
+    skin.addEventListener("contextmenu", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    });
+  }
+
+  function updatePadSkinFromPoint(skin, clientX, clientY) {
+    if (!padEditor || !skin) return;
+    var rect = skin.getBoundingClientRect();
+    var w = rect.width || 1;
+    var h = rect.height || 1;
+    var radius = Math.max(1, Math.min(w, h) / 2);
+    var nx = (clientX - (rect.left + w / 2)) / radius;
+    var ny = (clientY - (rect.top + h / 2)) / radius;
+    var len = Math.sqrt(nx * nx + ny * ny);
+    if (len > 1) {
+      nx /= len;
+      ny /= len;
+    }
+    var dirs = padDirsFromVector(nx, ny);
+    setPadSkinPressed(skin, dirs);
+    if (padEditor.mode === "joystick") {
+      var stick = skin.querySelector(".pad-stick");
+      var knob = skin.querySelector(".pad-knob");
+      if (stick) stick.classList.add("is-active");
+      if (knob) {
+        var maxOffset = radius * 0.48;
+        knob.style.transform = "translate(" + (nx * maxOffset).toFixed(1) + "px," + (ny * maxOffset).toFixed(1) + "px)";
+      }
+      if (padSkinIsAnalog()) emitPadStick(nx, ny);
+      else emitPadDigital(dirs);
+    } else {
+      emitPadDigital(dirs);
+    }
+  }
+
+  function ensurePadSkin(el) {
+    if (!el) return null;
+    var skin = el.querySelector(".arcade-pad-skin");
+    if (skin) return skin;
+    skin = document.createElement("div");
+    skin.className = "arcade-pad-skin";
+    skin.setAttribute("aria-hidden", "true");
+    skin.innerHTML =
+      '<div class="pad-cross">' +
+      '<span class="pad-arm pad-arm-up" data-dir="up">▲</span>' +
+      '<span class="pad-arm pad-arm-down" data-dir="down">▼</span>' +
+      '<span class="pad-arm pad-arm-left" data-dir="left">◀</span>' +
+      '<span class="pad-arm pad-arm-right" data-dir="right">▶</span>' +
+      '</div>' +
+      '<div class="pad-stick"><span class="pad-knob"></span></div>';
+    el.appendChild(skin);
+    el.classList.add("arcade-pad-custom");
+    bindPadSkin(skin);
+    return skin;
+  }
+
   function padItemKey(el) {
     if (!el || !el.classList) return "";
     if (el.classList.contains("b_dpad")) return "b_dpad";
@@ -781,7 +1067,7 @@
 
   function padVisualEl(el) {
     if (el && el.classList && el.classList.contains("b_dpad")) {
-      return el.querySelector(".ejs_dpad_main") || el;
+      return el.querySelector(".arcade-pad-skin") || el.querySelector(".ejs_dpad_main") || el;
     }
     return el;
   }
@@ -793,7 +1079,9 @@
 
   function padItemLabel(el) {
     if (!el) return "";
-    if (el.classList && el.classList.contains("b_dpad")) return "Yön pedi";
+    if (el.classList && el.classList.contains("b_dpad")) {
+      return padEditor && padEditor.mode === "joystick" ? "Joystick" : "Yön pedi";
+    }
     if (el.classList && el.classList.contains("b_stick")) return "Analog çubuk";
     var txt = (el.textContent || "").replace(/\s+/g, " ").trim();
     if (txt) return txt;
@@ -810,6 +1098,9 @@
       if (!isPadGroup(el.parentElement)) continue;
       var key = padItemKey(el);
       if (!key) continue;
+      if (key === "b_dpad") {
+        applyPadSkinMode({ el: el }, ensurePadSkin(el), true);
+      }
       out.push({
         key: key,
         el: el,
@@ -832,7 +1123,28 @@
 
   function applyItemLayout(item, entry) {
     var el = item.el;
+    var customDpad = Boolean(el.classList && el.classList.contains("b_dpad") && el.classList.contains("arcade-pad-custom"));
     if (!entry) {
+      if (customDpad) {
+        var ds = el.style;
+        ds.position = "absolute";
+        ds.right = "auto";
+        ds.bottom = "auto";
+        ds.margin = "0";
+        if (state.core === "mupen64plus_next") {
+          ds.left = "25%";
+          ds.top = "0";
+          ds.width = "50%";
+          ds.height = "50%";
+        } else {
+          ds.left = "0";
+          ds.top = "0";
+          ds.width = "100%";
+          ds.height = "100%";
+        }
+        ds.display = "block";
+        return;
+      }
       try {
         el.setAttribute("style", item.originalStyle);
       } catch (_) {
@@ -889,6 +1201,13 @@
     for (var i = 0; i < btns.length; i++) btns[i].disabled = !hasSel;
     var label = document.getElementById("pad-edit-label");
     if (label) label.textContent = padEditor.selected ? padEditor.selected.label : "Tuşa dokun ve sürükle";
+    var modeBtn = bar.querySelector('[data-pad-act="mode"]');
+    if (modeBtn) {
+      var isJoy = padEditor.mode === "joystick";
+      modeBtn.textContent = isJoy ? "✚ D-pad" : "🕹️ Joystick";
+      modeBtn.setAttribute("aria-label", isJoy ? "Sol kontrolü D-pad yap" : "Sol kontrolü joystick yap");
+      modeBtn.setAttribute("aria-pressed", isJoy ? "true" : "false");
+    }
   }
 
   function selectPadItem(item) {
@@ -934,6 +1253,19 @@
       /* noop */
     }
     applyAllPadLayout();
+    updatePadEditorButtons();
+  }
+
+  function setPadMode(mode) {
+    if (!padEditor) return;
+    padEditor.mode = mode === "joystick" ? "joystick" : "dpad";
+    savePadMode(padEditor.core, padEditor.mode);
+    for (var i = 0; i < padEditor.items.length; i++) {
+      var item = padEditor.items[i];
+      if (!item.el.classList.contains("b_dpad")) continue;
+      applyPadSkinMode(item, ensurePadSkin(item.el), false);
+      item.label = padItemLabel(item.el);
+    }
     updatePadEditorButtons();
   }
 
@@ -1026,9 +1358,12 @@
         emu: emu,
         core: state.core || "default",
         layout: loadPadLayout(state.core || "default"),
+        mode: loadPadMode(state.core || "default"),
         items: [],
         selected: null,
-        editMode: false
+        editMode: false,
+        pointerId: null,
+        dirState: null
       };
       var host = emu.elements.parent;
       try {
@@ -1055,6 +1390,7 @@
         if (act === "smaller") scaleSelectedPadItem(0.9);
         else if (act === "bigger") scaleSelectedPadItem(1.12);
         else if (act === "reset") resetPadLayout();
+        else if (act === "mode") setPadMode(padEditor && padEditor.mode === "joystick" ? "dpad" : "joystick");
         else if (act === "done") setPadEditMode(false);
         updatePadEditorButtons();
       });
@@ -1090,12 +1426,96 @@
     if (!emu) return;
     installArcadeMenuGuard(emu);
     installGamepadSync(emu);
+    try {
+      setupPsxShoulders(emu);
+    } catch (_) {
+      /* noop */
+    }
     if (arcadeTouchDevice()) {
       try {
         setupPadEditor(emu);
       } catch (_) {
         /* noop */
       }
+    }
+  }
+
+
+  function simulatePadButton(emu, index, pressed) {
+    try {
+      var gm = emu && emu.gameManager;
+      if (gm && typeof gm.simulateInput === "function") gm.simulateInput(0, index, pressed ? 1 : 0);
+    } catch (_) {
+      /* noop */
+    }
+  }
+
+  function setupPsxShoulders(emu) {
+    if (!emu || state.core !== "pcsx_rearmed") return;
+    if (emu.__arcadePsxShoulders) return;
+    var pad = emu.virtualGamepad;
+    if (!pad) return;
+    var leftGroup = pad.querySelector(".ejs_virtualGamepad_left");
+    var rightGroup = pad.querySelector(".ejs_virtualGamepad_right");
+    if (!leftGroup || !rightGroup) return;
+    emu.__arcadePsxShoulders = true;
+    var specs = [
+      { key: "b_l1", label: "L1", input: 10, group: leftGroup, css: "left:0;top:-54px;" },
+      { key: "b_l2", label: "L2", input: 12, group: leftGroup, css: "left:66px;top:-54px;" },
+      { key: "b_r1", label: "R1", input: 11, group: rightGroup, css: "right:0;top:-54px;" },
+      { key: "b_r2", label: "R2", input: 13, group: rightGroup, css: "right:66px;top:-54px;" }
+    ];
+    for (var i = 0; i < specs.length; i++) {
+      (function (spec) {
+        if (pad.querySelector("." + spec.key)) return;
+        var btn = document.createElement("div");
+        btn.className = "ejs_virtualGamepad_button cs_psx arcade-psx-shoulder " + spec.key;
+        btn.textContent = spec.label;
+        btn.setAttribute("data-arcade-psx", spec.label);
+        btn.style.cssText = spec.css + "width:54px;height:34px;line-height:32px;font-size:13px;border-radius:10px;";
+        var active = false;
+        function press(ev) {
+          if (padEditor && padEditor.editMode) return;
+          if (ev && ev.cancelable) ev.preventDefault();
+          if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          if (active) return;
+          active = true;
+          btn.classList.add("ejs_virtualGamepad_button_down");
+          simulatePadButton(emu, spec.input, true);
+        }
+        function release(ev) {
+          if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          if (!active) return;
+          active = false;
+          btn.classList.remove("ejs_virtualGamepad_button_down");
+          simulatePadButton(emu, spec.input, false);
+        }
+        btn.addEventListener("pointerdown", function (ev) {
+          if (ev.pointerType === "mouse" && ev.button !== 0) return;
+          press(ev);
+          if (!active) return;
+          try {
+            btn.setPointerCapture(ev.pointerId);
+          } catch (_) {
+            /* noop */
+          }
+        });
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("lostpointercapture", release);
+        btn.addEventListener("contextmenu", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (type) {
+          btn.addEventListener(type, function (ev) {
+            if (padEditor && padEditor.editMode) return;
+            if ((type === "touchstart" || type === "touchmove") && ev.cancelable) ev.preventDefault();
+            ev.stopPropagation();
+          }, { passive: false });
+        });
+        spec.group.appendChild(btn);
+      })(specs[i]);
     }
   }
 

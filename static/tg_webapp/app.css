@@ -26,6 +26,12 @@
   /* Telegram Spring Curves */
   --tg-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --tg-bounce: cubic-bezier(0.18, 0.89, 0.32, 1.18);
+
+  /* Telegram fullscreen g?venli alan: sistem ?enti?i + Telegram'?n kendi ?st/alt kontrolleri */
+  --safe-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+  --safe-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px));
+  --safe-left: calc(max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px));
+  --safe-right: calc(max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) + var(--tg-content-safe-area-inset-right, 0px));
 }
 
 * {
@@ -82,7 +88,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  padding: calc(10px + var(--safe-top, 0px)) calc(14px + var(--safe-right, 0px)) 10px calc(14px + var(--safe-left, 0px));
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
@@ -202,8 +208,8 @@ textarea {
 @media (max-width: 400px) {
   .top-bar {
     gap: 6px;
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: calc(10px + var(--safe-left, 0px));
+    padding-right: calc(10px + var(--safe-right, 0px));
   }
 
   .top-actions {
@@ -1561,7 +1567,7 @@ textarea {
   max-width: 520px;
   background: var(--bg2);
   border-radius: 24px 24px 0 0;
-  padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 10px calc(16px + var(--safe-right, 0px)) calc(18px + var(--safe-bottom, 0px)) calc(16px + var(--safe-left, 0px));
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.42);
   animation: sheetUp 0.24s var(--tg-spring);
   max-height: 82vh;
@@ -1815,7 +1821,7 @@ textarea {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(84px + var(--safe-bottom, 0px));
   transform: translateX(-50%);
   z-index: 90;
   background: rgba(16, 185, 129, 0.96);
@@ -1852,7 +1858,7 @@ textarea {
   grid-template-columns: repeat(5, 1fr);
   background: var(--bg2);
   border-top: 1px solid var(--border);
-  padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+  padding: 5px calc(6px + var(--safe-right, 0px)) calc(5px + var(--safe-bottom, 0px)) calc(6px + var(--safe-left, 0px));
   z-index: 40;
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.14);
 }

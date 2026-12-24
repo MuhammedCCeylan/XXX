@@ -15,7 +15,7 @@
   var HINT_VISIBLE_MS = 4200;
   var PACK_API = "../../api/arcade/packs";
   var PACK_POLL_MS = 650;
-  var ARCADE_ASSET_VER = "20261223a";
+  var ARCADE_ASSET_VER = "20261223b";
 
   var state = {
     games: [],
@@ -28,6 +28,7 @@
     lastEscAt: 0,
     lastDirectEscAt: 0,
     suppressFsEscape: false,
+    immersive: false,
     exiting: false,
     toastTimer: 0,
     loaderTimer: 0,
@@ -130,8 +131,16 @@
     }, TOAST_MS);
   }
 
+  function isFullscreenActive() {
+    return Boolean(state.immersive) || Boolean(document.fullscreenElement);
+  }
+
   function requestFullscreenSafe() {
     if (getNativeApi()) return;
+    // CSS tabanlı immersive mod her ortamda çalışır; native Fullscreen API
+    // WebView/iOS tarafından reddedilse bile üst barlar gizlenip oyun alanı büyür.
+    state.immersive = true;
+    syncFullscreenUi();
     try {
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         var res = document.documentElement.requestFullscreen();
@@ -143,6 +152,8 @@
   }
 
   function exitFullscreenSafe() {
+    state.immersive = false;
+    syncFullscreenUi();
     try {
       if (document.fullscreenElement && document.exitFullscreen) {
         var res = document.exitFullscreen();
@@ -155,12 +166,12 @@
 
   function toggleFullscreenSafe() {
     if (getNativeApi()) return;
-    if (document.fullscreenElement) exitFullscreenSafe();
+    if (isFullscreenActive()) exitFullscreenSafe();
     else requestFullscreenSafe();
   }
 
   function syncFrameFullscreenClass() {
-    var active = Boolean(document.fullscreenElement);
+    var active = isFullscreenActive();
     try {
       document.documentElement.classList.toggle("arcade-fullscreen", active);
     } catch (_) {
@@ -180,7 +191,7 @@
   function syncFullscreenUi() {
     syncFrameFullscreenClass();
     if (!els.fullscreenBtn) return;
-    var active = Boolean(document.fullscreenElement);
+    var active = isFullscreenActive();
     els.fullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
     els.fullscreenBtn.title = active ? "Tam ekrandan çık" : "Tam ekran";
     els.fullscreenBtn.innerHTML =
@@ -786,6 +797,7 @@
   function closeGame(announce, keepNative) {
     var previous = state.activeGame;
     removeFrame();
+    if (!document.fullscreenElement && state.immersive) exitFullscreenSafe();
     state.activeGame = null;
     els.player.hidden = true;
     els.player.classList.remove("is-ready");
@@ -971,15 +983,17 @@
 
   var hadWindowFullscreen = false;
   document.addEventListener("fullscreenchange", function () {
-    var active = Boolean(document.fullscreenElement);
+    var nativeActive = Boolean(document.fullscreenElement);
     syncFullscreenUi();
-    if (hadWindowFullscreen && !active && !state.exiting) {
+    if (hadWindowFullscreen && !nativeActive && !state.exiting) {
+      state.immersive = false;
+      syncFullscreenUi();
       if (!state.suppressFsEscape && Date.now() - state.lastDirectEscAt > 350) {
         handleEscape("fullscreen");
       }
       state.suppressFsEscape = false;
     }
-    hadWindowFullscreen = active;
+    hadWindowFullscreen = nativeActive;
   });
 
   window.addEventListener("keydown", onKeydownCapture, true);
