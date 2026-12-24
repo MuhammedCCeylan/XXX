@@ -255,6 +255,19 @@
     touch-action: none !important; user-select: none !important; -webkit-user-select: none !important;
     border-radius: 10px !important; font-weight: 800 !important; cursor: pointer;
   }
+  #save-dock {
+    position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 35;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  #save-dock[hidden] { display: none !important; }
+  .save-dock-btn {
+    appearance: none; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(56, 189, 248, 0.52); background: rgba(2, 6, 23, 0.8);
+    color: #e2e8f0; font-size: 17px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    touch-action: manipulation; opacity: 0.88; padding: 0;
+  }
+  .save-dock-btn:active { opacity: 1; transform: scale(0.94); }
 </style>
 </head>
 <body>
@@ -330,6 +343,10 @@
   </div>
   <div id="ejs-target"></div>
   <button type="button" id="pad-edit-fab" aria-label="Sanal tuşları düzenle" aria-pressed="false" hidden>🎛️ Tuşlar</button>
+  <div id="save-dock" hidden role="group" aria-label="Oyun kaydı">
+    <button type="button" id="save-state-btn" class="save-dock-btn" aria-label="Oyun durumunu kaydet" title="Durumu kaydet">💾</button>
+    <button type="button" id="load-state-btn" class="save-dock-btn" aria-label="Kayıtlı durumu yükle" title="Kayıtlı durumu yükle">📂</button>
+  </div>
   <div id="pad-edit-bar" role="toolbar" aria-label="Sanal tuş düzeni">
     <span id="pad-edit-label">Tuşa dokun ve sürükle</span>
     <button type="button" class="pad-edit-btn" data-pad-act="smaller" aria-label="Tuşu küçült" disabled>−</button>
@@ -1422,10 +1439,128 @@
     updatePadEditorButtons();
   }
 
+  function arcadeSaveKey(emu) {
+    try {
+      if (emu && typeof emu.getBaseFileName === "function") {
+        var base = emu.getBaseFileName();
+        if (base) return String(base) + ".state";
+      }
+    } catch (_) {
+      /* noop */
+    }
+    var fallback = String(state.romFileName || "game").replace(/[#<$+%>!`&*'|{}/\\?"=@:^\r\n]/g, "").trim();
+    return (fallback || "game") + ".state";
+  }
+
+  function configureArcadeSaves(emu) {
+    if (!emu || emu.__arcadeSavesConfigured) return;
+    emu.__arcadeSavesConfigured = true;
+    try {
+      if (typeof emu.changeSettingOption === "function") {
+        emu.changeSettingOption("save-state-location", "browser");
+        emu.changeSettingOption("save-save-interval", "30");
+      }
+      if (typeof emu.handleSpecialOptions === "function") {
+        emu.handleSpecialOptions("save-save-interval", "30");
+      }
+    } catch (_) {
+      /* noop */
+    }
+    function flushSaves() {
+      try {
+        var gm = emu.gameManager;
+        if (emu.started && gm && typeof gm.saveSaveFiles === "function") gm.saveSaveFiles();
+      } catch (_) {
+        /* noop */
+      }
+    }
+    function note(msg) {
+      try {
+        if (typeof emu.displayMessage === "function") {
+          emu.displayMessage(msg);
+          return;
+        }
+      } catch (_) {
+        /* noop */
+      }
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") flushSaves();
+    });
+    window.addEventListener("pagehide", flushSaves);
+    var dock = document.getElementById("save-dock");
+    if (dock) dock.hidden = false;
+    var saveBtn = document.getElementById("save-state-btn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try {
+          flushSaves();
+          var gm = emu.gameManager;
+          var storage = emu.storage && emu.storage.states;
+          var snap = gm && typeof gm.getState === "function" ? gm.getState() : null;
+          if (!snap) {
+            note("Durum kaydedilemedi");
+            return;
+          }
+          if (!storage || typeof storage.put !== "function") {
+            note("Tarayıcı kaydı kullanılamıyor");
+            return;
+          }
+          var key = arcadeSaveKey(emu);
+          var res = storage.put(key, snap);
+          if (res && typeof res.then === "function") {
+            res.then(function () { note("Durum kaydedildi ✓"); }, function () { note("Kayıt hatası"); });
+          } else {
+            note("Durum kaydedildi ✓");
+          }
+        } catch (_) {
+          note("Kayıt hatası");
+        }
+      });
+    }
+    var loadBtn = document.getElementById("load-state-btn");
+    if (loadBtn) {
+      loadBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try {
+          var gm = emu.gameManager;
+          var storage = emu.storage && emu.storage.states;
+          if (!storage || typeof storage.get !== "function" || !gm || typeof gm.loadState !== "function") {
+            note("Yükleme kullanılamıyor");
+            return;
+          }
+          var key = arcadeSaveKey(emu);
+          storage.get(key).then(function (data) {
+            if (!data) {
+              note("Kayıtlı durum bulunamadı");
+              return;
+            }
+            try {
+              gm.loadState(data);
+              note("Durum yüklendi ✓");
+            } catch (_) {
+              note("Yükleme hatası");
+            }
+          }, function () { note("Yükleme hatası"); });
+        } catch (_) {
+          note("Yükleme hatası");
+        }
+      });
+    }
+  }
+
   function installArcadeRuntime(emu) {
     if (!emu) return;
     installArcadeMenuGuard(emu);
     installGamepadSync(emu);
+    try {
+      configureArcadeSaves(emu);
+    } catch (_) {
+      /* noop */
+    }
     try {
       setupPsxShoulders(emu);
     } catch (_) {
@@ -1530,6 +1665,10 @@
     els.loading.hidden = false;
     els.loadingText.textContent = "Çekirdek yükleniyor…";
 
+    window.EJS_defaultOptions = {
+      "save-state-location": "browser",
+      "save-save-interval": "30"
+    };
     window.EJS_player = "#ejs-target";
     window.EJS_core = state.core;
     window.EJS_gameUrl = state.romUrl;
