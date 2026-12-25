@@ -410,12 +410,13 @@
 
   async function apiFetch(path, opts) {
     const options = opts ? Object.assign({}, opts) : {};
-    const timeoutMs = Number(options.timeoutMs || 0);
+    const timeoutMs = options.timeoutMs === undefined ? 12000 : Number(options.timeoutMs || 0);
     delete options.timeoutMs;
     const headers = Object.assign({}, options.headers || {});
     headers["X-Pinggy-No-Screen"] = "1";
-    if (tg && tg.initData) {
-      headers["X-Telegram-Init-Data"] = tg.initData;
+    const liveTg = (window.Telegram && window.Telegram.WebApp) || tg;
+    if (liveTg && liveTg.initData) {
+      headers["X-Telegram-Init-Data"] = liveTg.initData;
     }
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     if (options.body && !isFormData && !headers["Content-Type"]) {
@@ -441,14 +442,19 @@
       if (timer) clearTimeout(timer);
     }
     let data = {};
+    let isJson = false;
     try {
       data = await resp.json();
+      isJson = true;
     } catch (_) {
       data = {};
     }
     if (!resp.ok || data.ok === false) {
       if (resp.status === 401) {
         throw new Error(data.error || "Bu uygulama Telegram içinden açılmalı.");
+      }
+      if (!isJson && !resp.ok) {
+        throw new Error(`Tünel yanıt vermiyor (HTTP ${resp.status}). Uygulamayı yeniden aç veya tüneli yenile.`);
       }
       throw new Error(data.error || data.message || `HTTP ${resp.status}`);
     }
@@ -696,7 +702,7 @@
 
   async function loadBootstrap() {
     try {
-      const data = await apiFetch("/api/tg_webapp/bootstrap");
+      const data = await apiFetch("/api/tg_webapp/bootstrap", { timeoutMs: 12000 });
       const bs = data.bot_status || {};
       const st = data.today_stats || {};
       const qc = data.queue_counts || {};
@@ -756,7 +762,25 @@
         loadLiveShot(true);
       }
     } catch (err) {
-      showToast(err.message, true);
+      const msg = String((err && err.message) || "Bağlantı hatası.");
+      const shortMsg = msg.length > 64 ? msg.slice(0, 64) + "…" : msg;
+      setText("top-step-text", `Bağlantı hatası: ${shortMsg}`);
+      setText(
+        "kokpit-step-detail",
+        `${msg} — Uygulamayı kapatıp Telegram'dan yeniden aç veya Ayarlar'dan tünel adresini kontrol et.`
+      );
+      const badge = $("kokpit-run-badge");
+      if (badge) {
+        badge.textContent = "BAĞLANTI YOK";
+        badge.className = "badge paused";
+      }
+      if (
+        IS_STATIC_PAGE &&
+        /zaman aşımına|Bağlantı hatası|Tünel yanıt vermiyor|HTTP 50[23]|HTTP 530/i.test(msg)
+      ) {
+        showApiSetupOverlay();
+      }
+      showToast(msg, true);
     }
   }
 
@@ -2640,7 +2664,7 @@
     });
   }
 
-  const TG_WEBAPP_UI_VER = "20261222b";
+  const TG_WEBAPP_UI_VER = "20261225a";
 
   async function loadFaceStats() {
     try {
